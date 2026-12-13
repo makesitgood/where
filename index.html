@@ -320,10 +320,14 @@
             -webkit-appearance: none;
             appearance: none;
             height: 4px;
+            padding: 0;
+            border: none;
             background: var(--border);
             border-radius: 2px;
             outline: none;
+            box-shadow: none;
         }
+        .layer-slider:focus { box-shadow: none; }
         
         .layer-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
@@ -383,38 +387,6 @@
             flex: 1;
         }
 
-        .master-bar {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 0.75rem;
-            padding: 0.75rem 1rem;
-            margin-bottom: 1.25rem;
-            background: var(--bg-tertiary);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-        }
-        .master-bar .layer-slider { flex: 1; min-width: 120px; }
-        .master-bar .control-btn { padding: 0.4rem 0.8rem; font-size: 1.1rem; min-width: 2.6rem; }
-        .master-opts {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 1rem;
-            font-size: 0.95rem;
-            color: var(--text-secondary);
-        }
-        .master-opts select {
-            background: var(--bg-secondary);
-            color: var(--text-primary);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 0.25rem 0.4rem;
-            font-family: inherit;
-            font-size: 0.95rem;
-        }
-        .master-opts label { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
-
         .layer-credit {
             font-size: 0.85rem;
             color: var(--text-dim);
@@ -433,7 +405,7 @@
         }
         .credits summary { cursor: pointer; letter-spacing: 0.03em; }
         .credits ul { list-style: none; margin-top: 0.6rem; display: grid; gap: 0.3rem; }
-        .credits li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .credits li { overflow-wrap: anywhere; }
 
         .layer-meter {
             height: 3px;
@@ -637,6 +609,38 @@
             box-shadow: none;
         }
 
+.name-prompt-buttons button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0.8rem 1.5rem;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.15rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .name-prompt-buttons button { flex: 1; }
+        .name-prompt-buttons button.secondary { background: var(--bg-tertiary); color: var(--text-primary); }
+        .name-prompt-buttons button.secondary:hover { background: var(--border); }
+        .start-prompt {
+            display: block;
+            width: 100%;
+            margin-bottom: 1rem;
+            animation: start-pulse 1.8s ease-in-out infinite;
+        }
+        @keyframes start-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0.5); } 50% { box-shadow: 0 0 0 8px rgba(99,102,241,0); } }
+        @media (prefers-reduced-motion: reduce) { .start-prompt { animation: none; } }
+        .save-btn.copied {
+            background: var(--success);
+            color: #fff;
+            min-width: 7.5rem;
+            border-color: transparent;
+            animation: share-pop 0.35s ease;
+        }
+        @keyframes share-pop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+        @media (prefers-reduced-motion: reduce) { .save-btn.copied { animation: none; } }
         .save-btn:disabled {
             opacity: 0.35;
             background: transparent;
@@ -649,9 +653,7 @@
         }
 
         .saved-scene-item {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
+            display: block;
             background: var(--bg-tertiary);
             border: 1px solid var(--border);
             border-radius: 8px;
@@ -659,6 +661,16 @@
             transition: border-color 0.2s ease;
         }
 
+        .saved-row { display: flex; align-items: center; gap: 0.6rem; }
+        .saved-main {
+            flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0;
+            background: none; border: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; box-shadow: none;
+        }
+        .saved-main:hover { background: none; transform: none; box-shadow: none; }
+        .saved-main:hover .saved-scene-name { color: var(--accent); }
+        .saved-scene-item.expanded .strip-chev { transform: rotate(90deg); }
+        .saved-scene-item.expanded .saved-scene-name { white-space: normal; overflow-wrap: anywhere; }
+        .saved-detail { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--border); display: grid; gap: 0.7rem; }
         .saved-scene-item:hover {
             border-color: var(--accent);
         }
@@ -743,125 +755,353 @@
         }
 
         .name-prompt-box input {
-            margin-bottom: 1rem;
+            margin-bottom: 1.25rem;
         }
 
         .name-prompt-buttons {
             display: flex;
             gap: 0.75rem;
         }
+
+        /* ── Layout: one view at a time ─────────────────────────── */
+        [hidden] { display: none !important; }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        textarea:focus-visible, input:focus-visible { outline: none; }
+        .container { max-width: 760px; padding: 2rem 1.25rem 8rem; }
+        .site-header {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            gap: 1rem; text-align: left; margin-bottom: 2rem;
+        }
+        .site-header h1 { font-size: 2rem; margin-bottom: 0.1rem; }
+        .site-header .subtitle { display: none; font-size: 1.1rem; }
+        body[data-view="compose"] .site-header { margin-bottom: 3rem; }
+        body[data-view="compose"] .site-header h1 { font-size: 3.4rem; }
+        body[data-view="compose"] .site-header .subtitle { display: block; }
+        .site-header .save-btn { margin-top: 0.5rem; }
+
+        .view { display: none; }
+        body[data-view="compose"] #composeView,
+        body[data-view="shared"] #sharedView,
+        body[data-view="playing"] #playingView { display: block; animation: fadeInUp 0.4s ease-out; }
+
+        .eyebrow {
+            font-family: 'Source Code Pro', monospace; font-size: 0.75rem; letter-spacing: 0.14em;
+            text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.35rem;
+        }
+        .link-btn {
+            background: none; border: none; color: var(--text-secondary); cursor: pointer;
+            font-family: inherit; font-size: 1.05rem; padding: 0.4rem 0; box-shadow: none;
+        }
+        .link-btn:hover { background: none; color: var(--accent); transform: none; box-shadow: none; }
+
+        .primary-btn {
+            display: block; width: 100%; background: var(--accent); color: #fff; border: none;
+            border-radius: 8px; padding: 1rem 1.5rem; font-family: 'Cormorant Garamond', serif;
+            font-size: 1.25rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease;
+        }
+
+        /* Compose */
+        .prompt-card {
+            background: var(--bg-secondary); border: 1px solid var(--border);
+            border-radius: 12px; padding: 1.5rem;
+        }
+        .prompt-label { font-size: 1.6rem; color: var(--text-primary); margin-bottom: 1rem; font-weight: 400; }
+        .prompt-card textarea { min-height: 110px; }
+        .prompt-card .primary-btn { margin-top: 1rem; }
+        .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin-top: 1.5rem; }
+        .chip {
+            background: var(--bg-tertiary); border: 1px solid var(--border); color: var(--text-secondary);
+            padding: 0.5rem 1rem; border-radius: 999px; font-family: inherit; font-size: 1.05rem; cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .chip:hover { background: var(--bg-tertiary); border-color: var(--accent); color: var(--text-primary); transform: none; box-shadow: none; }
+        .chip-dice { border-style: dashed; }
+
+        /* Shared landing */
+        .shared-hero { text-align: center; padding: 2rem 0 1rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+        .shared-hero h2 { font-size: 2.6rem; font-weight: 300; line-height: 1.15; max-width: 18ch; }
+        .shared-desc { color: var(--text-secondary); font-size: 1.15rem; max-width: 46ch; line-height: 1.5; }
+        .listen-btn { width: auto; min-width: 14rem; margin-top: 0.75rem; padding: 1.1rem 3rem; font-size: 1.6rem; border-radius: 999px; }
+        .layer-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; max-width: 34rem; }
+        .layer-chip {
+            position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 999px;
+            padding: 0.25rem 0.8rem; font-size: 1rem; color: var(--text-dim); transition: all 0.3s ease;
+        }
+        .layer-chip .chip-fill { position: absolute; inset: 0; width: 0; background: rgba(99,102,241,0.28); transition: width 0.15s ease-out; }
+        .layer-chip .chip-text { position: relative; overflow-wrap: anywhere; }
+        .layer-chip { max-width: 100%; }
+        .layer-chip.done { border-color: var(--accent); color: var(--text-primary); }
+        .layer-chip.failed { opacity: 0.4; text-decoration: line-through; }
+
+        /* Playing */
+        .np-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+        .np-title-wrap { flex: 1; min-width: 12rem; }
+        .np-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.35rem; }
+        .mixer-bar { display: flex; justify-content: flex-end; gap: 0.5rem; margin-bottom: 0.75rem; }
+        .shared-banner {
+            display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+            padding: 0.6rem 1rem; margin-bottom: 1rem; border: 1px dashed var(--border); border-radius: 8px;
+            color: var(--text-secondary); font-size: 1rem;
+        }
+        .shared-banner .actions { display: flex; gap: 0.5rem; }
+        .start-prompt { margin-bottom: 1rem; }
+
+        /* Sticky transport */
+        .transport {
+            display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+            padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+            background: rgba(20, 24, 36, 0.92); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border);
+        }
+        body[data-view="playing"] .transport { display: block; }
+        .transport-inner { display: flex; align-items: center; gap: 0.75rem; max-width: 720px; margin: 0 auto; position: relative; }
+        .transport .control-btn { padding: 0.5rem 0.9rem; font-size: 1.2rem; min-width: 2.9rem; min-height: 2.9rem; }
+        .transport .layer-slider { flex: 1; min-width: 70px; }
+        .transport .control-value { min-width: 2.8rem; }
+        .more-panel {
+            position: absolute; right: 0; bottom: calc(100% + 1rem); min-width: 260px; display: grid; gap: 1rem;
+            padding: 1.1rem 1.25rem; background: var(--bg-secondary); border: 1px solid var(--border);
+            border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+        .opt-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; font-size: 1.1rem; color: var(--text-secondary); cursor: pointer; }
+        .opt-ctl { display: flex; align-items: center; gap: 0.5rem; }
+        .opt-row select {
+            background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border);
+            border-radius: 6px; padding: 0.3rem 0.4rem; font-family: 'Source Code Pro', monospace; font-size: 0.85rem;
+        }
+        .opt-row input[type="checkbox"] { width: 1.1rem; height: 1.1rem; padding: 0; accent-color: var(--accent); box-shadow: none; }
+        #sleepLeft { font-family: 'Source Code Pro', monospace; font-size: 0.8rem; color: var(--text-dim); }
+        #sleepLeft:empty { display: none; }
+
+        /* Toast status */
+        .status {
+            position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); z-index: 70;
+            width: max-content; max-width: min(92vw, 520px); margin: 0; pointer-events: none;
+            background: var(--bg-secondary); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+        body[data-view="playing"] .status { bottom: 5.5rem; }
+
+        /* Library drawer */
+        .drawer-overlay { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, 0.55); display: flex; justify-content: flex-end; animation: fadeIn 0.15s ease; }
+        .drawer {
+            width: 400px; max-width: 92vw; height: 100%; overflow-y: auto; padding: 1.5rem;
+            background: var(--bg-secondary); border-left: 1px solid var(--border);
+        }
+        .drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+        .drawer-head h3 { font-size: 1.6rem; font-weight: 400; }
+
+        @media (max-width: 600px) {
+            .container { padding: 1.25rem 1rem 8rem; }
+            body[data-view="compose"] .site-header h1 { font-size: 2.6rem; }
+            .shared-hero h2 { font-size: 2rem; }
+            .np-actions { width: 100%; }
+            .np-actions .save-btn { flex: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
+        }
+
+        /* ── Mixer strips ───────────────────────────────────────── */
+        .layers { gap: 0.5rem; }
+        .layer.strip { padding: 0.5rem 0.9rem 0.6rem; }
+        .strip-row { display: flex; align-items: center; gap: 0.75rem; }
+        .strip-main {
+            flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0;
+            background: none; border: none; color: inherit; font-family: inherit; text-align: left;
+            cursor: pointer; box-shadow: none; border-radius: 6px;
+        }
+        .strip-main:hover { background: none; transform: none; box-shadow: none; }
+        .strip-main:hover .strip-name { color: var(--accent); }
+        .strip-name { flex: 0 1 auto; min-width: 0; font-size: 1.15rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .strip-chev { flex: none; width: 0.8rem; font-size: 0.8rem; color: var(--text-dim); transition: transform 0.2s ease; }
+        .strip.expanded .strip-chev { transform: rotate(90deg); }
+        .strip .layer-type { flex: none; font-size: 0.7rem; padding: 0.05rem 0.4rem; border: 1px solid var(--border); border-radius: 4px; }
+        .layer-type.type-bed { color: #818cf8; border-color: rgba(129,140,248,0.35); }
+        .layer-type.type-mid { color: var(--text-secondary); }
+        .layer-type.type-event { color: var(--warning); border-color: rgba(245,158,11,0.35); }
+        .strip-vol { display: flex; align-items: center; gap: 0.5rem; width: 42%; max-width: 240px; flex: none; }
+        .strip-vol .control-value { min-width: 2.6rem; }
+        .strip .layer-meter { margin: 0.1rem 0 0; }
+        .strip-detail { margin-top: 0.7rem; padding-top: 0.75rem; border-top: 1px solid var(--border); display: grid; gap: 0.75rem; }
+        .detail-row { font-size: 1rem; color: var(--text-secondary); line-height: 1.4; overflow-wrap: anywhere; }
+        .detail-label { display: block; font-family: 'Source Code Pro', monospace; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.1rem; }
+        .detail-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .detail-actions .control-btn { flex: 1 1 auto; font-size: 0.95rem; padding: 0.5rem 1rem; }
+        .detail-row a { color: var(--text-primary); text-decoration: none; border-bottom: 1px dotted var(--text-dim); }
+        .detail-row a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+        .strip .layer-pending-bar { margin-top: 0.4rem; }
+        .layer.pending .strip-main { cursor: default; }
+
+        /* Now-playing title reveals the full prompt on demand */
+        .np-h { font-size: inherit; font-weight: inherit; }
+        .np-title-btn {
+            display: flex; align-items: flex-start; gap: 0.5rem; max-width: 100%; text-align: left; cursor: default;
+            background: none; border: none; color: inherit; font: inherit; padding: 0; box-shadow: none;
+        }
+        .np-title-btn:hover { background: none; transform: none; box-shadow: none; }
+        #npTitle {
+            font-size: 1.8rem; font-weight: 400; line-height: 1.2;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .np-title-wrap.open #npTitle { -webkit-line-clamp: unset; display: block; overflow: visible; }
+        .np-chev { display: none; flex: none; margin-top: 0.55rem; font-size: 0.9rem; color: var(--text-dim); transition: transform 0.2s ease; }
+        .np-title-wrap[data-more="true"] .np-title-btn { cursor: pointer; }
+        .np-title-wrap[data-more="true"] .np-chev { display: inline; }
+        .np-title-wrap.open .np-chev { transform: rotate(180deg); }
+        .np-title-btn:hover #npTitle { color: var(--accent); }
+        .np-prompt {
+            margin-top: 0.6rem; padding: 0.75rem 1rem; background: var(--bg-secondary); border: 1px solid var(--border);
+            border-radius: 8px; color: var(--text-secondary); font-size: 1.05rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+        }
+        @media (max-width: 600px) {
+            .strip-row { flex-wrap: wrap; gap: 0; }
+            .strip-main { flex: 1 1 100%; }
+            .strip-vol { width: 100%; max-width: none; }
+            .np-actions .save-btn { padding: 0.4rem 0.4rem; white-space: nowrap; font-size: 0.9rem; }
+        }
+
+        /* Reactive background canvas sits behind everything */
+        #bgCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+        .container { position: relative; z-index: 1; }
     </style>
 </head>
-<body>
+<body data-view="compose">
+    <canvas id="bgCanvas" aria-hidden="true"></canvas>
     <div class="container">
-        <header>
-            <h1>Where?</h1>
-            <div class="subtitle">Describe a place, generate atmosphere</div>
+        <header class="site-header">
+            <div class="brand">
+                <h1>Where?</h1>
+                <div class="subtitle">Describe a place, generate atmosphere</div>
+            </div>
+            <button class="save-btn" id="libBtn" onclick="toggleLibrary(true)" aria-haspopup="dialog">📚 Library</button>
         </header>
-        
-        <div class="main-content">
-            <div class="panel">
-                <h2 class="panel-title">Scene Description</h2>
-                
-                <!-- <div class="scene-input-group">
-                    <p style="color: var(--text-secondary); font-size: 1rem; margin-bottom: 1.5rem; line-height: 1.6;">
-                        Backend server running at <code style="background: var(--bg-tertiary); padding: 0.2rem 0.5rem; border-radius: 4px;">http://localhost:4242</code>
-                    </p>
-		</div> --> 
-                
-                <div class="presets">
-                    <button class="preset-btn" onclick="loadPreset('cafe')">☕ City Café</button>
-                    <button class="preset-btn" onclick="loadPreset('summer')">🦗 Summer Night</button>
-                    <button class="preset-btn" onclick="loadPreset('downtown')">🌆 Downtown</button>
-                    <button class="preset-btn" onclick="loadPreset('rain')">🌧️ Rainy Evening</button>
-                    <button class="preset-btn" onclick="loadPreset('forest')">🌲 Forest Path</button>
-                    <button class="preset-btn" onclick="loadPreset('beach')">🌊 Ocean Beach</button>
-                    <button class="preset-btn" onclick="loadPreset('starship')">🚀 Starship</button>
-                    <button class="preset-btn" onclick="loadPreset('carnival')">🎡 Carnival</button>
-                </div>
-                
-                <div class="scene-input-group">
-                    <label for="sceneDescription">Describe Your Scene</label>
-                    <textarea 
-                        id="sceneDescription" 
-                        placeholder="e.g., A cozy coffee shop on a rainy afternoon with jazz music playing softly, occasional door chimes, and the sound of espresso machines..."
+
+        <main>
+            <!-- COMPOSE: nothing playing (or choosing the next scene) -->
+            <section id="composeView" class="view" aria-label="Create a scene">
+                <button id="backLink" class="link-btn" onclick="setView('playing')" style="display:none">← Back to the current scene</button>
+                <div class="prompt-card">
+                    <label for="sceneDescription" class="prompt-label">Where do you want to be?</label>
+                    <textarea
+                        id="sceneDescription"
+                        placeholder="A cozy coffee shop on a rainy afternoon, jazz playing softly, the occasional door chime…"
                         oninput="currentPreset = null"
                         onkeydown="if((event.ctrlKey||event.metaKey) && event.key==='Enter'){event.preventDefault(); if(!document.getElementById('generateBtn').disabled) generateScene();}"
                     ></textarea>
+                    <button class="primary-btn" id="generateBtn" onclick="generateScene()" title="Ctrl/Cmd+Enter">Generate Scene</button>
                 </div>
-                
-                <div class="button-group">
-                    <button id="generateBtn" onclick="generateScene()" title="Ctrl/Cmd+Enter">Generate Scene</button>
-                    <button class="secondary" id="stopBtn" onclick="stopScene()" disabled>Stop</button>
+                <div class="chips" role="group" aria-label="Suggestions">
+                    <button class="chip" onclick="loadPreset('cafe')">☕ City Café</button>
+                    <button class="chip" onclick="loadPreset('summer')">🦗 Summer Night</button>
+                    <button class="chip" onclick="loadPreset('downtown')">🌆 Downtown</button>
+                    <button class="chip" onclick="loadPreset('rain')">🌧️ Rainy Evening</button>
+                    <button class="chip" onclick="loadPreset('forest')">🌲 Forest Path</button>
+                    <button class="chip" onclick="loadPreset('beach')">🌊 Ocean Beach</button>
+                    <button class="chip" onclick="loadPreset('starship')">🚀 Starship</button>
+                    <button class="chip" onclick="loadPreset('carnival')">🎡 Carnival</button>
+                    <button class="chip chip-dice" onclick="surpriseMe()">🎲 Surprise me</button>
                 </div>
+            </section>
 
-                <div class="saved-scenes-section">
-                    <div class="saved-scenes-header">
-                        <span class="saved-scenes-title">Saved Scenes</span>
-                        <span style="display:flex;gap:0.5rem;">
-                            <button class="save-btn" id="shareBtn" onclick="shareScene()" disabled title="Copy a link to this scene">🔗 Share</button>
-                            <button class="save-btn" id="saveBtn" onclick="promptSaveScene()" disabled>+ Save current</button>
-                        </span>
+            <!-- SHARED: landing from a share link -->
+            <section id="sharedView" class="view" aria-label="Shared scene">
+                <div class="shared-hero">
+                    <div class="eyebrow">Shared with you</div>
+                    <h2 id="sharedTitle">Loading…</h2>
+                    <p id="sharedDesc" class="shared-desc"></p>
+                    <button class="primary-btn listen-btn" id="listenBtn" onclick="listenShared()" disabled>Loading…</button>
+                    <div id="sharedChips" class="layer-chips" aria-label="Layers in this scene"></div>
+                    <button class="link-btn" onclick="leaveShared()">or make your own →</button>
+                </div>
+            </section>
+
+            <!-- PLAYING: now playing + mixer -->
+            <section id="playingView" class="view" aria-label="Now playing">
+                <div class="np-head">
+                    <div class="np-title-wrap">
+                        <div class="eyebrow">Now playing</div>
+                        <h2 class="np-h"><button class="np-title-btn" id="npToggle" onclick="toggleNpDetail()" aria-expanded="false" aria-controls="npPrompt"><span id="npTitle"></span><span class="np-chev" aria-hidden="true">▾</span></button></h2>
+                        <p id="npPrompt" class="np-prompt" hidden></p>
                     </div>
-                    <div id="savedSceneList" class="saved-scene-list"></div>
+                    <div class="np-actions">
+                        <button class="save-btn" onclick="setView('compose'); document.getElementById('sceneDescription').focus()" title="Choose a new scene (keeps playing)">＋ New</button>
+                        <button class="save-btn" id="shareBtn" onclick="shareScene()" disabled title="Copy a link to this scene">🔗 Share</button>
+                        <button class="save-btn" id="saveBtn" onclick="promptSaveScene()" disabled>Save</button>
+                        <button class="save-btn" id="stopBtn" onclick="stopScene()" disabled>Stop</button>
+                    </div>
                 </div>
-                
-                <div id="status" class="status"></div>
-            </div>
+                <div id="sharedBanner" class="shared-banner" style="display:none"></div>
+                <div class="mixer-bar">
+                    <button class="save-btn" id="expandAllBtn" onclick="toggleAllLayers()" disabled aria-pressed="false">▾ Expand all</button>
+                    <button class="save-btn" id="shuffleBtn" onclick="shuffleUnlocked()" disabled
+                            title="Swap every unlocked layer for a new sound" aria-label="Shuffle unlocked layers">🔀 Shuffle unlocked</button>
+                </div>
+                <button id="startPrompt" class="primary-btn start-prompt" style="display:none" onclick="kickAudio()">▶ Start all layers</button>
+                <div id="layers" class="layers"></div>
+                <details id="credits" class="credits" style="display:none"></details>
+            </section>
+        </main>
+    </div>
 
-        <!-- Name prompt overlay (hidden by default) -->
-        <div id="namePromptOverlay" class="name-prompt-overlay" style="display:none;" onclick="handleOverlayClick(event)">
-            <div class="name-prompt-box">
-                <h3>Name this scene</h3>
-                <input type="text" id="sceneNameInput" placeholder="e.g. Rainy Tokyo night" maxlength="60"
-                    onkeydown="if(event.key==='Enter') confirmSaveScene(); if(event.key==='Escape') cancelSaveScene();">
-                <div class="name-prompt-buttons">
-                    <button onclick="confirmSaveScene()">Save</button>
-                    <button class="secondary" onclick="cancelSaveScene()">Cancel</button>
-                </div>
+    <!-- Sticky transport (playing view only) -->
+    <div id="transport" class="transport" role="region" aria-label="Playback controls">
+        <div class="transport-inner">
+            <button class="control-btn" id="pauseBtn" onclick="togglePause()" disabled title="Pause (Space)" aria-label="Pause or resume">⏸</button>
+            <button class="control-btn" id="muteBtn" onclick="toggleMute()" title="Mute (M)" aria-label="Mute">🔊</button>
+            <input type="range" class="layer-slider" id="masterSlider" min="0" max="1" step="0.01" aria-label="Master volume"
+                   oninput="setMaster(parseFloat(this.value))">
+            <span class="control-value" id="masterValue">90%</span>
+            <button class="control-btn" id="moreBtn" onclick="toggleMore()" aria-expanded="false" aria-controls="morePanel" aria-label="More options" title="Sleep timer, space, evolve">⋯</button>
+            <div id="morePanel" class="more-panel" hidden>
+                <label class="opt-row" title="Fade out and stop after a while">Sleep timer
+                    <span class="opt-ctl">
+                        <span id="sleepLeft"></span>
+                        <select id="sleepSelect" onchange="setSleepTimer(parseInt(this.value, 10))">
+                            <option value="0">Off</option>
+                            <option value="15">15 min</option>
+                            <option value="30">30 min</option>
+                            <option value="60">1 hour</option>
+                            <option value="120">2 hours</option>
+                        </select>
+                    </span>
+                </label>
+                <label class="opt-row">Space
+                    <select id="spaceSelect" onchange="setSpace(this.value)">
+                        <option value="dry">Dry</option>
+                        <option value="room">Room</option>
+                        <option value="hall">Hall</option>
+                        <option value="cavern">Cavern</option>
+                    </select>
+                </label>
+                <label class="opt-row" title="Layers slowly swell, fade and drift across the stereo field">Evolve
+                    <input type="checkbox" id="driftToggle" onchange="setDrift(this.checked)">
+                </label>
             </div>
         </div>
-            
-            <div class="panel">
-                <h2 class="panel-title">Active Layers</h2>
-                <div class="master-bar">
-                    <button class="control-btn" id="pauseBtn" onclick="togglePause()" disabled title="Pause (Space)" aria-label="Pause or resume">⏸</button>
-                    <button class="control-btn" id="muteBtn" onclick="toggleMute()" title="Mute (M)" aria-label="Mute">🔊</button>
-                    <input type="range" class="layer-slider" id="masterSlider" min="0" max="1" step="0.01" aria-label="Master volume"
-                           oninput="setMaster(parseFloat(this.value))">
-                    <span class="control-value" id="masterValue">90%</span>
-                    <div class="master-opts">
-                        <button class="control-btn" id="shuffleBtn" onclick="shuffleUnlocked()" disabled
-                                title="Swap every unlocked layer for a new sound" aria-label="Shuffle unlocked layers">🔀 Shuffle</button>
-                        <label title="Fade out and stop after a while">Sleep
-                            <select id="sleepSelect" onchange="setSleepTimer(parseInt(this.value, 10))">
-                                <option value="0">Off</option>
-                                <option value="15">15 min</option>
-                                <option value="30">30 min</option>
-                                <option value="60">1 hour</option>
-                                <option value="120">2 hours</option>
-                            </select>
-                            <span id="sleepLeft"></span>
-                        </label>
-                        <label>Space
-                            <select id="spaceSelect" onchange="setSpace(this.value)">
-                                <option value="dry">Dry</option>
-                                <option value="room">Room</option>
-                                <option value="hall">Hall</option>
-                                <option value="cavern">Cavern</option>
-                            </select>
-                        </label>
-                        <label title="Layers slowly swell, fade and drift across the stereo field">
-                            <input type="checkbox" id="driftToggle" onchange="setDrift(this.checked)"> Evolve
-                        </label>
-                    </div>
-                </div>
-                <div id="layers" class="layers">
-                    <div style="text-align: center; color: var(--text-dim); padding: 3rem 0; font-style: italic;">
-                        Generate a scene to see active layers
-                    </div>
-                </div>
-                <details id="credits" class="credits" style="display:none"></details>
+    </div>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <!-- Library drawer -->
+    <div id="libOverlay" class="drawer-overlay" hidden onclick="if(event.target===this) toggleLibrary(false)">
+        <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="libTitle">
+            <div class="drawer-head">
+                <h3 id="libTitle">Library</h3>
+                <button class="scene-action-btn" id="libClose" onclick="toggleLibrary(false)" aria-label="Close library">✕</button>
+            </div>
+            <div id="savedSceneList" class="saved-scene-list"></div>
+        </aside>
+    </div>
+
+    <!-- Name prompt overlay (hidden by default) -->
+    <div id="namePromptOverlay" class="name-prompt-overlay" style="display:none;" onclick="handleOverlayClick(event)">
+        <div class="name-prompt-box">
+            <h3>Name this scene</h3>
+            <input type="text" id="sceneNameInput" placeholder="e.g. Rainy Tokyo night" maxlength="60"
+                onkeydown="if(event.key==='Enter') confirmSaveScene(); if(event.key==='Escape') cancelSaveScene();">
+            <div class="name-prompt-buttons">
+                <button onclick="confirmSaveScene()">Save</button>
+                <button class="secondary" onclick="cancelSaveScene()">Cancel</button>
             </div>
         </div>
     </div>
@@ -1058,6 +1298,8 @@
             const status = document.getElementById('status');
             status.textContent = message;
             status.className = 'status visible ' + type;
+            clearTimeout(showStatus.timer);
+            showStatus.timer = setTimeout(() => status.classList.remove('visible'), type === 'error' ? 7000 : 4000);
         }
         
         async function searchFreesound(query, tags) {
@@ -1247,8 +1489,13 @@
             }
             audioContext = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
 
+            audioContext.addEventListener('statechange', () => { updateStartPrompt(); updateTransportUI(); });
             masterGain = audioContext.createGain();
             masterGain.gain.value = masterTarget();
+            bgAnalyser = audioContext.createAnalyser();     // listens to the final mix for the background
+            bgAnalyser.fftSize = 256;
+            bgAnalyser.smoothingTimeConstant = 0.82;
+            masterGain.connect(bgAnalyser);
 
             // Shared reverb: bus -> convolver -> lowpass (warmth) -> return -> master
             reverbBus = audioContext.createGain();
@@ -1310,6 +1557,7 @@
 
         async function togglePause() {
             if (!audioContext || activeLayers.length === 0) return;
+            if (!isPaused && audioContext.state !== 'running') { kickAudio(); return; }
             clearTimeout(pauseTimer);
             if (!isPaused) {
                 isPaused = true;
@@ -1392,8 +1640,9 @@
             pauseBtn.disabled = activeLayers.length === 0;
             document.getElementById('shuffleBtn').disabled = shuffling || !activeLayers.some(l => !l.locked);
             document.getElementById('shareBtn').disabled = activeLayers.length === 0;
-            pauseBtn.textContent = isPaused ? '▶' : '⏸';
-            pauseBtn.title = isPaused ? 'Resume (Space)' : 'Pause (Space)';
+            const idle = isPaused || (audioContext && audioContext.state !== 'running' && activeLayers.length > 0);
+            pauseBtn.textContent = idle ? '▶' : '⏸';
+            pauseBtn.title = idle ? 'Start / resume (Space)' : 'Pause (Space)';
             muteBtn.textContent = isMuted ? '🔇' : '🔊';
             muteBtn.title = isMuted ? 'Unmute (M)' : 'Mute (M)';
             if ('mediaSession' in navigator) {
@@ -1943,72 +2192,84 @@
         }
 
         function renderLayerHTML(layer, extraClass = '') {
+            const id = layer.id;
+            const q = esc(layer.config.query);
+            const type = esc(layer.config.type);
+            const open = !!layer.expanded;
+            const vol = Math.round(layer.config.volume * 100);
+            const isEvent = layer.config.type === 'event';
+            const freq = layer.config.interval ? layer.config.interval[0] : 30000;
+            const alts = (layer.altInfo || []).filter(i => i && i.id);
+            const liked = !layer.locked && layer.upvotes?.personal
+                ? '<span class="upvote-badge personal">★ you liked this</span>'
+                : (!layer.locked && layer.upvotes?.communityCount >= 3 ? `<span class="upvote-badge community">♥ ${layer.upvotes.communityCount} liked</span>` : '');
             return `
-                <div class="layer${layer.locked ? ' locked' : ''}${extraClass ? ' ' + extraClass : ''}" data-layer-id="${layer.id}">
-                    <div class="layer-header">
-                        <span class="layer-name">${esc(layer.config.query)}</span>
-                        <div style="display:flex;align-items:center;gap:0.5rem;">
-                            ${layer.locked ? '<span class="lock-badge">🔒 locked</span>' : ''}
-                            ${!layer.locked && layer.upvotes?.personal ? '<span class="upvote-badge personal">★ you liked this</span>' : ''}
-                            ${!layer.locked && !layer.upvotes?.personal && layer.upvotes?.communityCount >= 3 ? `<span class="upvote-badge community">♥ ${layer.upvotes.communityCount} liked</span>` : ''}
-                            <span class="layer-type">${esc(layer.config.type)}</span>
+                <div class="layer strip${layer.locked ? ' locked' : ''}${open ? ' expanded' : ''}${extraClass ? ' ' + extraClass : ''}" data-layer-id="${id}">
+                    <div class="strip-row">
+                        <button class="strip-main" onclick="toggleLayer('${id}')" aria-expanded="${open}" aria-controls="detail-${id}">
+                            <span class="strip-chev" aria-hidden="true">▸</span>
+                            <span class="strip-name">${q}</span>
+                            ${layer.locked ? '<span class="lock-badge" title="Locked: survives regenerate">🔒</span>' : ''}
+                            <span class="layer-type type-${type}">${type}</span>
+                        </button>
+                        <div class="strip-vol">
+                            <input type="range" class="layer-slider" min="0" max="1" step="0.01" value="${layer.config.volume}"
+                                aria-label="Volume: ${q}"
+                                oninput="updateLayerVolume('${id}', parseFloat(this.value)); this.nextElementSibling.textContent = Math.round(this.value * 100) + '%'">
+                            <span class="control-value">${vol}%</span>
                         </div>
                     </div>
-                    <div class="layer-meter"><div class="layer-meter-fill" data-meter="${layer.id}"></div></div>
-                    ${layer.soundInfo ? `<div class="layer-credit">♪ ${creditHTML(layer.soundInfo)}</div>` : ''}
-                    <div class="layer-controls">
-                        <div class="control-row">
-                            <label>Volume</label>
-                            <input
-                                type="range"
-                                class="layer-slider"
-                                min="0"
-                                max="1"
-                                step="0.01"
-                                value="${layer.config.volume}"
-                                oninput="updateLayerVolume('${layer.id}', parseFloat(this.value)); this.nextElementSibling.textContent = Math.round(this.value * 100) + '%'"
-                            >
-                            <span class="control-value">${Math.round(layer.config.volume * 100)}%</span>
-                        </div>
-                        ${layer.config.type === 'event' ? `
+                    <div class="layer-meter"><div class="layer-meter-fill" data-meter="${id}"></div></div>
+                    <div class="strip-detail" id="detail-${id}"${open ? '' : ' hidden'}>
+                        ${layer.soundInfo ? `<div class="detail-row"><span class="detail-label">Sound</span>♪ ${creditHTML(layer.soundInfo)}</div>` : ''}
+                        <div class="detail-row"><span class="detail-label">Searched for</span>${q}${liked ? ' ' + liked : ''}</div>
+                        ${alts.length ? `<div class="detail-row"><span class="detail-label">Also in rotation</span>${alts.map(i => creditHTML(i)).join('<br>')}</div>` : ''}
+                        ${isEvent ? `
                         <div class="control-row">
                             <label>Frequency</label>
-                            <input
-                                type="range"
-                                class="layer-slider"
-                                min="5000"
-                                max="120000"
-                                step="1000"
-                                value="${layer.config.interval ? layer.config.interval[0] : 30000}"
-                                oninput="updateLayerFrequency('${layer.id}', parseInt(this.value)); this.nextElementSibling.textContent = Math.round(this.value / 1000) + 's'"
-                            >
-                            <span class="control-value">${Math.round((layer.config.interval ? layer.config.interval[0] : 30000) / 1000)}s</span>
-                        </div>
-                        ` : ''}
-                        <div class="control-row">
-                            <button class="control-btn play-btn" onclick="previewLayer('${layer.id}')">▶ Play</button>
-                            <button
-                                class="control-btn thumb-btn"
-                                onclick="rateLayer('${layer.id}', 'up', event)"
-                                title="${layer.locked ? 'Already locked' : 'Lock this sound'}"
-                                ${layer.locked ? 'disabled' : ''}
-                            >${layer.locked ? '🔒' : '👍'}</button>
-                            <button
-                                class="control-btn thumb-btn"
-                                onclick="rateLayer('${layer.id}', 'down', event)"
-                                title="Bad sound"
-                                ${layer.locked ? 'disabled' : ''}
-                            >👎</button>
-                            <button
-                                class="control-btn recycle-btn"
-                                onclick="recycleLayer('${layer.id}')"
-                                title="${layer.locked ? 'Unlock to replace' : 'Try a different sound'}"
-                                ${layer.locked ? 'disabled' : ''}
-                            >♻️</button>
+                            <input type="range" class="layer-slider" min="5000" max="120000" step="1000" value="${freq}"
+                                aria-label="Event frequency: ${q}"
+                                oninput="updateLayerFrequency('${id}', parseInt(this.value)); this.nextElementSibling.textContent = Math.round(this.value / 1000) + 's'">
+                            <span class="control-value">${Math.round(freq / 1000)}s</span>
+                        </div>` : ''}
+                        <div class="detail-actions">
+                            <button class="control-btn" onclick="previewLayer('${id}')">▶ Preview</button>
+                            <button class="control-btn" onclick="rateLayer('${id}', 'up', event)"
+                                title="${layer.locked ? 'Already locked' : 'Lock this sound'}" ${layer.locked ? 'disabled' : ''}>${layer.locked ? '🔒 Locked' : '👍 Lock'}</button>
+                            <button class="control-btn" onclick="rateLayer('${id}', 'down', event)"
+                                title="Bad sound" ${layer.locked ? 'disabled' : ''}>👎 Bad</button>
+                            <button class="control-btn recycle-btn" onclick="recycleLayer('${id}')"
+                                title="${layer.locked ? 'Unlock to replace' : 'Try a different sound'}" ${layer.locked ? 'disabled' : ''}>♻️ Swap</button>
                         </div>
                     </div>
                 </div>
             `;
+        }
+
+        // Expand/collapse one strip in place (state lives on the layer so re-renders keep it)
+        function toggleLayer(layerId) {
+            const layer = activeLayers.find(l => l.id === layerId);
+            if (!layer) return;
+            layer.expanded = !layer.expanded;
+            const el = document.querySelector(`[data-layer-id="${layerId}"]`);
+            if (!el) return;
+            el.classList.toggle('expanded', layer.expanded);
+            el.querySelector('.strip-main').setAttribute('aria-expanded', String(layer.expanded));
+            el.querySelector('.strip-detail').hidden = !layer.expanded;
+            updateExpandAllBtn();
+        }
+        function toggleAllLayers() {
+            const open = activeLayers.some(l => !l.expanded);
+            activeLayers.forEach(l => { l.expanded = open; });
+            renderLayers();
+        }
+        function updateExpandAllBtn() {
+            const btn = document.getElementById('expandAllBtn');
+            if (!btn) return;
+            const allOpen = activeLayers.length > 0 && activeLayers.every(l => l.expanded);
+            btn.textContent = allOpen ? '▴ Collapse all' : '▾ Expand all';
+            btn.setAttribute('aria-pressed', String(allOpen));
+            btn.disabled = activeLayers.length === 0;
         }
 
         function renderLayers() {
@@ -2022,12 +2283,15 @@
                 `;
                 renderCredits();
                 updateTransportUI();
+                bgUpdate();
                 return;
             }
 
             container.innerHTML = activeLayers.map(l => renderLayerHTML(l)).join('');
             renderCredits();
             updateTransportUI();
+            updateExpandAllBtn();
+            bgUpdate();
         }
 
         // Render skeleton cards immediately after LLM responds, before audio loads
@@ -2037,10 +2301,10 @@
             const pendingHTML = selectedSounds.map((sound, index) => {
                 const cfg = sound._layer || {};
                 return `
-                    <div class="layer pending" data-pending-idx="${index}">
-                        <div class="layer-header">
-                            <span class="layer-name">${esc(cfg.query || sound.name || '…')}</span>
-                            <span class="layer-type">${esc(cfg.type || '…')}</span>
+                    <div class="layer strip pending" data-pending-idx="${index}">
+                        <div class="strip-row">
+                            <span class="strip-main"><span class="strip-chev" aria-hidden="true">▸</span><span class="strip-name">${esc(cfg.query || sound.name || '…')}</span>
+                            <span class="layer-type type-${esc(cfg.type || 'mid')}">${esc(cfg.type || '…')}</span></span>
                         </div>
                         <div class="layer-pending-bar"><div class="pending-fill"></div></div>
                     </div>
@@ -2064,6 +2328,8 @@
             }
 
             const myId = ++generationId;
+            setTitle(description);
+            setView('playing');
 
             // Keep locked layers alive when re-generating the same scene
             const isRegenerate = description === lastGeneratedDescription;
@@ -2188,7 +2454,7 @@
                 if (generationId === myId) {
                     document.getElementById('generateBtn').disabled = false;
                     document.getElementById('stopBtn').textContent = 'Stop';
-                    if (activeLayers.length === 0) document.getElementById('stopBtn').disabled = true;
+                    if (activeLayers.length === 0) { document.getElementById('stopBtn').disabled = true; setView('compose'); }
                     renderLayers();
                 }
             }
@@ -2213,16 +2479,284 @@
             document.getElementById('saveBtn').disabled = true;
             showStatus('Scene stopped', 'info');
             renderLayers();
+            setView('compose');
         }
         
         // Keep playing in the background. If the browser suspended the context behind our
         // back (not a user pause), pick it back up when the tab returns.
         document.addEventListener('visibilitychange', () => {
+            bgUpdate();
             if (!document.hidden && audioContext && !isPaused && audioContext.state === 'suspended') {
                 audioContext.resume();
                 if (outputEl) outputEl.play().catch(() => {});
             }
         });
+
+        // ── Views, library drawer, transport popover ─────────────────
+        function currentView() { return document.body.dataset.view; }
+        function setView(v) {
+            document.body.dataset.view = v;
+            if (v === 'compose') document.getElementById('backLink').style.display = activeLayers.length ? '' : 'none';
+            if (v !== 'playing') closeMore();
+            window.scrollTo({ top: 0 });
+        }
+        // Title is a quick reference (clamped to two lines); tapping it reveals the full prompt.
+        let npDescription = '';
+        function setTitle(title, description = title) {
+            npDescription = description || title;
+            const wrap = document.querySelector('.np-title-wrap');
+            wrap.classList.remove('open');
+            document.getElementById('npToggle').setAttribute('aria-expanded', 'false');
+            document.getElementById('npPrompt').hidden = true;
+            document.getElementById('npTitle').textContent = title;
+            document.getElementById('npPrompt').textContent = npDescription;
+            requestAnimationFrame(updateNpMore);
+        }
+        function updateNpMore() {
+            const t = document.getElementById('npTitle');
+            const wrap = document.querySelector('.np-title-wrap');
+            const differs = npDescription && npDescription !== t.textContent;
+            wrap.dataset.more = String(wrap.classList.contains('open') || differs || t.scrollHeight > t.clientHeight + 1);
+        }
+        function toggleNpDetail() {
+            const wrap = document.querySelector('.np-title-wrap');
+            const open = !wrap.classList.contains('open');
+            wrap.classList.toggle('open', open);
+            document.getElementById('npToggle').setAttribute('aria-expanded', String(open));
+            const t = document.getElementById('npTitle');
+            document.getElementById('npPrompt').hidden = !(open && npDescription && npDescription !== t.textContent);
+            updateNpMore();
+        }
+        window.addEventListener('resize', () => { if (currentView() === 'playing') updateNpMore(); });
+
+        const RANDOM_PLACES = [
+            'A lighthouse keeper\'s kitchen during a winter storm, kettle on, waves hammering the rocks below',
+            'A night train rattling through the countryside, quiet carriage, rain on the window',
+            'A bustling morning market in Marrakech, vendors calling, distant call to prayer',
+            'A mountain hut at dawn, wind in the pines, a stream nearby, the odd bird',
+            'An old library in a thunderstorm, creaking floorboards, pages turning, distant thunder',
+            'A tropical beach at night, gentle surf, insects in the jungle behind, a far-off radio',
+            'A snowed-in cabin, wood stove crackling, wind against the shutters',
+            'A busy Tokyo arcade, chimes and beeps, crowd chatter, rain outside',
+            'A campsite by a lake at dusk, loons calling, a fire popping, crickets',
+            'A spaceship engine room, low hum, occasional beeps and valves hissing',
+            'A medieval tavern, laughter and clinking mugs, a fire, a lute somewhere',
+            'A rainforest canopy after rain, dripping leaves, frogs, distant monkeys'
+        ];
+        function surpriseMe() {
+            const place = RANDOM_PLACES[Math.floor(Math.random() * RANDOM_PLACES.length)];
+            document.getElementById('sceneDescription').value = place;
+            currentPreset = null;
+            generateScene();
+        }
+
+        let libReturnFocus = null;
+        function toggleLibrary(open) {
+            const el = document.getElementById('libOverlay');
+            if (open) {
+                libReturnFocus = document.activeElement;
+                el.hidden = false;
+                document.getElementById('libClose').focus();
+            } else if (!el.hidden) {
+                el.hidden = true;
+                if (libReturnFocus && libReturnFocus.focus) libReturnFocus.focus();
+            }
+        }
+        function toggleMore(force) {
+            const panel = document.getElementById('morePanel');
+            const open = force === undefined ? panel.hidden : force;
+            panel.hidden = !open;
+            document.getElementById('moreBtn').setAttribute('aria-expanded', String(open));
+        }
+        function closeMore() { toggleMore(false); }
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { toggleLibrary(false); closeMore(); } });
+        document.addEventListener('pointerdown', (e) => {
+            if (!e.target.closest('#morePanel, #moreBtn')) closeMore();
+        });
+
+
+        // ── Reactive background ──────────────────────────────────────
+        // A canvas behind the page. The scene's layers pick a "mood" (tint + particle type) from
+        // keywords; an AnalyserNode on the master output sets how lively the particles are.
+        let bgAnalyser = null;
+        const BG_MOODS = {
+            rain:   { re: /rain|storm|thunder|drizzle|shower|drip/,                                  tint: [96, 140, 205],  kind: 'rain' },
+            ocean:  { re: /ocean|sea\b|beach|wave|surf|harbou?r|shore|lake|river|stream|water/,       tint: [45, 170, 182],  kind: 'bubbles' },
+            forest: { re: /forest|bird|wood|jungle|cricket|frog|insect|meadow|owl|nature/,            tint: [74, 170, 112],  kind: 'fireflies' },
+            city:   { re: /city|traffic|street|caf[eé]|crowd|market|downtown|train|tokyo|tavern|chatter|restaurant|bar\b/, tint: [228, 160, 84], kind: 'bokeh' },
+            fire:   { re: /fire|campfire|fireplace|crackl|stove|ember/,                              tint: [240, 112, 52],  kind: 'embers' },
+            space:  { re: /space|starship|engine|sci-?fi|alien|reactor|machine|robot|hum\b/,         tint: [150, 112, 240], kind: 'stars' },
+            snow:   { re: /snow|winter|wind|blizzard|frost|ice\b/,                                   tint: [172, 200, 232], kind: 'snow' }
+        };
+        const BG_DEFAULT = { tint: [99, 102, 241], kind: 'dust' };
+        const bg = {
+            canvas: null, c: null, w: 0, h: 0, dpr: 1,
+            parts: [], kind: 'dust', wantKind: 'dust', kindAlpha: 0,
+            tint: [99, 102, 241], wantTint: [99, 102, 241],
+            level: 0, bass: 0, presence: 0, wantPresence: 0,
+            running: false, last: 0, data: null,
+            reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        };
+
+        function bgDetectMood() {
+            const scores = {};
+            const add = (text, weight) => {
+                for (const [name, m] of Object.entries(BG_MOODS)) if (m.re.test(text)) scores[name] = (scores[name] || 0) + weight;
+            };
+            add((document.getElementById('npTitle').textContent + ' ' + npDescription).toLowerCase(), 0.5);
+            activeLayers.forEach(l => add((l.config.query || '').toLowerCase(), (l.config.volume || 0.5) * (l.config.type === 'event' ? 0.6 : 1.3)));
+            const best = Object.entries(scores).sort((a, b) => b[1] - a[1])[0];
+            return best ? BG_MOODS[best[0]] : BG_DEFAULT;
+        }
+
+        function bgResize() {
+            if (!bg.canvas) return;
+            bg.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            bg.w = window.innerWidth; bg.h = window.innerHeight;
+            bg.canvas.width = Math.round(bg.w * bg.dpr);
+            bg.canvas.height = Math.round(bg.h * bg.dpr);
+            bg.c.setTransform(bg.dpr, 0, 0, bg.dpr, 0, 0);
+        }
+
+        function bgSeed(kind) {
+            const n = bg.w < 600 ? 36 : 70;
+            bg.parts = Array.from({ length: n }, () => ({
+                x: Math.random() * bg.w, y: Math.random() * bg.h,
+                r: Math.random(), p: Math.random() * Math.PI * 2, s: 0.5 + Math.random()
+            }));
+            bg.kind = kind;
+        }
+
+        // Called whenever layers change: picks the mood and starts/stops the loop
+        function bgUpdate() {
+            if (!bg.canvas) {
+                bg.canvas = document.getElementById('bgCanvas');
+                bg.c = bg.canvas.getContext('2d');
+                bgResize();
+                window.addEventListener('resize', bgResize);
+                bg.kind = 'dust'; bgSeed('dust');
+            }
+            const active = activeLayers.length > 0;
+            const mood = active ? bgDetectMood() : BG_DEFAULT;
+            bg.wantTint = mood.tint;
+            bg.wantKind = mood.kind;
+            bg.wantPresence = active ? 1 : 0;
+            if (bg.reduced) { bgDrawStatic(); return; }
+            if (!bg.running && !document.hidden && (active || bg.presence > 0.01)) {
+                bg.running = true; bg.last = performance.now(); requestAnimationFrame(bgFrame);
+            }
+        }
+
+        function bgDrawStatic() {   // reduced motion: just the tint, no movement
+            const { c, w, h } = bg;
+            c.clearRect(0, 0, w, h);
+            if (!bg.wantPresence) return;
+            bg.tint = bg.wantTint.slice();
+            const g = c.createRadialGradient(w / 2, h * 1.05, 0, w / 2, h * 1.05, h * 0.9);
+            g.addColorStop(0, `rgba(${bg.tint.join(',')},0.14)`); g.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = g; c.fillRect(0, 0, w, h);
+        }
+
+        function bgFrame(now) {
+            if (document.hidden || (!bg.wantPresence && bg.presence < 0.01)) {
+                bg.running = false; bg.c.clearRect(0, 0, bg.w, bg.h); bg.presence = 0; return;
+            }
+            const dt = Math.min(0.05, (now - bg.last) / 1000); bg.last = now;
+            const { c, w, h } = bg;
+
+            // Audio level from the master mix (0 when paused/muted, so the scene settles)
+            let lvl = 0, bass = 0;
+            if (bgAnalyser && audioContext && audioContext.state === 'running') {
+                bg.data = bg.data || new Uint8Array(bgAnalyser.frequencyBinCount);
+                bgAnalyser.getByteFrequencyData(bg.data);
+                let sum = 0, bsum = 0;
+                for (let i = 0; i < bg.data.length; i++) { sum += bg.data[i]; if (i < 6) bsum += bg.data[i]; }
+                lvl = Math.min(1, (sum / bg.data.length) / 255 * 3.2);
+                bass = Math.min(1, (bsum / 6) / 255 * 1.8);
+            }
+            const k = 1 - Math.exp(-dt * 3);
+            bg.level += (lvl - bg.level) * k;
+            bg.bass += (bass - bg.bass) * k;
+            bg.presence += (bg.wantPresence - bg.presence) * (1 - Math.exp(-dt * 1.5));
+            for (let i = 0; i < 3; i++) bg.tint[i] += (bg.wantTint[i] - bg.tint[i]) * (1 - Math.exp(-dt * 1.2));
+
+            // Cross-fade particle type when the mood changes
+            if (bg.kind !== bg.wantKind) {
+                bg.kindAlpha -= dt * 1.2;
+                if (bg.kindAlpha <= 0) { bg.kindAlpha = 0; bgSeed(bg.wantKind); }
+            } else bg.kindAlpha = Math.min(1, bg.kindAlpha + dt * 0.8);
+
+            c.clearRect(0, 0, w, h);
+            const glow = (0.06 + 0.10 * bg.bass + 0.04 * bg.level) * bg.presence;
+            const g = c.createRadialGradient(w / 2, h * 1.05, 0, w / 2, h * 1.05, h * 0.95);
+            g.addColorStop(0, `rgba(${bg.tint.map(Math.round).join(',')},${glow.toFixed(3)})`);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = g; c.fillRect(0, 0, w, h);
+
+            const A = bg.kindAlpha * bg.presence;
+            const act = 0.35 + bg.level * 1.4;                 // calm baseline, livelier with sound
+            const col = bg.tint.map(Math.round).join(',');
+            const t = now / 1000;
+            for (const p of bg.parts) {
+                switch (bg.kind) {
+                    case 'rain': {
+                        p.y += (380 + 520 * p.s) * act * dt; p.x -= 40 * act * dt;
+                        if (p.y > h + 30) { p.y = -30; p.x = Math.random() * (w + 60); }
+                        c.strokeStyle = `rgba(${col},${(0.10 + 0.22 * bg.level) * A * p.s})`; c.lineWidth = 1;
+                        c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + 3, p.y + 12 + 14 * p.s); c.stroke(); break;
+                    }
+                    case 'bubbles': {
+                        p.y -= (14 + 30 * p.s) * act * dt; p.x += Math.sin(t * 0.8 + p.p) * 10 * dt;
+                        if (p.y < -20) { p.y = h + 20; p.x = Math.random() * w; }
+                        c.strokeStyle = `rgba(${col},${(0.12 + 0.2 * bg.level) * A})`; c.lineWidth = 1;
+                        c.beginPath(); c.arc(p.x, p.y, 2 + 6 * p.r, 0, 6.283); c.stroke(); break;
+                    }
+                    case 'fireflies': {
+                        p.x += Math.cos(t * 0.3 * p.s + p.p) * 18 * act * dt; p.y += Math.sin(t * 0.4 * p.s + p.p * 2) * 14 * act * dt;
+                        p.x = (p.x + w) % w; p.y = (p.y + h) % h;
+                        const a = (0.5 + 0.5 * Math.sin(t * (0.6 + p.s) + p.p)) * (0.25 + 0.5 * bg.level) * A;
+                        c.fillStyle = `rgba(${col},${a.toFixed(3)})`;
+                        c.beginPath(); c.arc(p.x, p.y, 1.5 + 2 * p.r, 0, 6.283); c.fill(); break;
+                    }
+                    case 'bokeh': {
+                        p.x += (6 + 10 * p.s) * act * dt; if (p.x > w + 80) p.x = -80;
+                        p.y += Math.sin(t * 0.2 + p.p) * 6 * dt;
+                        const r = 14 + 34 * p.r * (1 + 0.2 * bg.bass);
+                        const a = (0.015 + 0.03 * bg.level) * A;
+                        c.fillStyle = `rgba(${col},${a.toFixed(3)})`;
+                        c.beginPath(); c.arc(p.x, p.y, r, 0, 6.283); c.fill(); break;
+                    }
+                    case 'embers': {
+                        p.y -= (30 + 60 * p.s) * act * dt; p.x += Math.sin(t * 2 * p.s + p.p) * 22 * dt;
+                        if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+                        const a = Math.max(0, Math.min(1, p.y / h)) * (0.3 + 0.5 * bg.level) * A;
+                        c.fillStyle = `rgba(${col},${a.toFixed(3)})`;
+                        c.beginPath(); c.arc(p.x, p.y, 1 + 2 * p.r, 0, 6.283); c.fill(); break;
+                    }
+                    case 'stars': {
+                        p.x -= (3 + 6 * p.s) * dt;
+                        if (p.x < -4) p.x = w + 4;
+                        const a = (0.15 + 0.45 * (0.5 + 0.5 * Math.sin(t * (0.5 + act) * p.s + p.p))) * A;
+                        c.fillStyle = `rgba(${col},${a.toFixed(3)})`;
+                        c.fillRect(p.x, p.y, 1 + 1.5 * p.r, 1 + 1.5 * p.r); break;
+                    }
+                    case 'snow': {
+                        p.y += (18 + 30 * p.s) * act * dt; p.x += Math.sin(t * 0.7 + p.p) * 14 * dt;
+                        if (p.y > h + 6) { p.y = -6; p.x = Math.random() * w; }
+                        c.fillStyle = `rgba(${col},${((0.22 + 0.3 * bg.level) * A).toFixed(3)})`;
+                        c.beginPath(); c.arc(p.x, p.y, 1 + 2 * p.r, 0, 6.283); c.fill(); break;
+                    }
+                    default: {   // dust
+                        p.x += Math.cos(t * 0.2 + p.p) * 8 * act * dt; p.y -= (4 + 6 * p.s) * act * dt;
+                        if (p.y < -4) { p.y = h + 4; p.x = Math.random() * w; }
+                        c.fillStyle = `rgba(${col},${((0.12 + 0.2 * bg.level) * A).toFixed(3)})`;
+                        c.beginPath(); c.arc(p.x, p.y, 1 + 1.5 * p.r, 0, 6.283); c.fill();
+                    }
+                }
+            }
+            requestAnimationFrame(bgFrame);
+        }
+        window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', e => { bg.reduced = e.matches; bgUpdate(); });
 
         // ── Saved Scenes ─────────────────────────────────────────────
 
@@ -2286,72 +2820,110 @@
             if (scene) playSceneData(scene);
         }
 
-        async function playSceneData(scene) {
+        // Load a saved/shared scene: show a skeleton card per layer with its own progress bar,
+        // load them in parallel, and swap each for the real (tweakable) card as it arrives.
+        async function playSceneData(scene, opts = {}) {
             stopScene();
+            const myId = ++generationId;
+            setTitle(scene.name || scene.description, scene.description);
+            setView(opts.landing ? 'shared' : 'playing');
+            toggleLibrary(false);
             initAudioContext();
 
-            // Restore the description so regenerate works correctly
             document.getElementById('sceneDescription').value = scene.description;
             lastGeneratedDescription = null; // new load, not a regen
 
-            showStatus(`Loading "${scene.name}"...`, 'info');
+            const playable = scene.layers.filter(l => l.previewUrl);
             document.getElementById('generateBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            document.getElementById('stopBtn').textContent = 'Cancel';
+            renderPendingLayers(playable.map(l => ({ name: l.query, _layer: { query: l.query, type: l.type } })), []);
+            showStatus(`Loading "${scene.name}": 0 / ${playable.length}`, 'info');
 
             let loadedCount = 0;
-            for (const saved of scene.layers) {
-                if (!saved.previewUrl) continue;
-                try {
-                    const audioBuffer = await loadSound(saved.previewUrl);
-                    if (!audioBuffer) continue;
-
-                    const layerConfig = {
-                        query:    saved.query,
-                        type:     saved.type,
-                        volume:   saved.volume,
-                        interval: saved.interval || undefined
-                    };
-
-                    // Re-apply duration-based reclassification in case file changed
-                    if (saved.duration > 0) {
-                        if (saved.duration < 8 && layerConfig.type !== 'event') {
-                            layerConfig.type = 'event';
-                            layerConfig.interval = layerConfig.interval || [20000, 60000];
-                        } else if (saved.duration > 60 && layerConfig.type === 'event') {
-                            layerConfig.type = 'mid';
-                            delete layerConfig.interval;
-                        }
-                    }
-
-                    const layer = createLayer(layerConfig, audioBuffer, `layer-${Date.now()}-${loadedCount}`);
-                    layer.soundInfo = saved.soundInfo;
-                    layer.previewUrl = saved.previewUrl;
-                    layer.duration = saved.duration;
-                    layer.upvotes = { personal: false, communityCount: 0 };
-                    layer.seenSoundIds.add(saved.soundInfo?.id);
-
-                    activeLayers.push(layer);
-                    playLayer(layer);
-                    queueEnrich(layer);
-                    loadedCount++;
-                } catch (err) {
-                    console.error('Error loading saved layer:', err);
+            await Promise.allSettled(playable.map(async (saved, index) => {
+                const onProgress = (pct) => {
+                    const fill = document.querySelector(`[data-pending-idx="${index}"] .pending-fill`);
+                    if (fill) fill.style.width = `${Math.round(pct * 100)}%`;
+                    chipState(index, pct);
+                };
+                const audioBuffer = await loadSound(saved.previewUrl, onProgress);
+                if (generationId !== myId) return;
+                if (!audioBuffer) {
+                    chipState(index, 'failed');
+                    const card = document.querySelector(`[data-pending-idx="${index}"]`);
+                    if (card) { card.classList.add('failed'); card.style.opacity = '0.5'; }
+                    return;
                 }
-            }
 
+                const layerConfig = {
+                    query:    saved.query,
+                    type:     saved.type,
+                    volume:   saved.volume,
+                    interval: saved.interval || undefined
+                };
+                // Re-apply duration-based reclassification in case file changed
+                if (saved.duration > 0) {
+                    if (saved.duration < 8 && layerConfig.type !== 'event') {
+                        layerConfig.type = 'event';
+                        layerConfig.interval = layerConfig.interval || [20000, 60000];
+                    } else if (saved.duration > 60 && layerConfig.type === 'event') {
+                        layerConfig.type = 'mid';
+                        delete layerConfig.interval;
+                    }
+                }
+
+                const layer = createLayer(layerConfig, audioBuffer, `layer-${Date.now()}-${index}`);
+                layer.soundInfo = saved.soundInfo;
+                layer.previewUrl = saved.previewUrl;
+                layer.duration = saved.duration;
+                layer.upvotes = { personal: false, communityCount: 0 };
+                layer.seenSoundIds.add(saved.soundInfo?.id);
+
+                activeLayers.push(layer);
+                playLayer(layer);
+                queueEnrich(layer);
+                loadedCount++;
+                activatePendingCard(index, layer);
+                chipState(index, 'done');
+                updateStartPrompt();
+                showStatus(`Loading "${scene.name}": ${loadedCount} / ${playable.length}`, 'info');
+            }));
+
+            if (generationId !== myId) return;
             document.getElementById('generateBtn').disabled = false;
+            document.getElementById('stopBtn').textContent = 'Stop';
 
             if (loadedCount > 0) {
-                document.getElementById('stopBtn').disabled = false;
                 document.getElementById('saveBtn').disabled = false;
                 setNowPlaying(scene.name);
-                updateTransportUI();
                 showStatus(`Playing "${scene.name}" (${loadedCount} layers)`, 'success');
             } else {
-                showStatus('Failed to load saved scene — sounds may no longer be available', 'error');
+                document.getElementById('stopBtn').disabled = true;
+                showStatus('Failed to load scene. Its sounds may no longer be available.', 'error');
             }
-
             renderLayers();
+            updateStartPrompt();
         }
+
+        // Browsers refuse to start audio without a user gesture (e.g. when a shared link is opened
+        // cold). Layers are loaded and visible by then; this asks for one tap to start them.
+        function updateStartPrompt() {
+            const el = document.getElementById('startPrompt');
+            if (!el) return;
+            const blocked = audioContext && audioContext.state !== 'running' && !isPaused && activeLayers.length > 0;
+            el.style.display = blocked && currentView() === 'playing' ? '' : 'none';
+            // audio got going by itself (no gesture needed): leave the landing page
+            if (currentView() === 'shared' && audioContext && audioContext.state === 'running') setView('playing');
+        }
+        function kickAudio() {
+            if (!audioContext || isPaused || audioContext.state === 'running') return;
+            audioContext.resume().then(() => { if (outputEl) outputEl.play().catch(() => {}); updateStartPrompt(); }).catch(() => {});
+        }
+        // Any first interaction counts
+        ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
+            if (currentView() !== 'shared') kickAudio();   // on the landing page only "Listen" starts things
+        }, { capture: true }));
 
         function deleteSavedScene(id) {
             const scenes = loadSavedScenes().filter(s => s.id !== id);
@@ -2363,32 +2935,42 @@
             const container = document.getElementById('savedSceneList');
             const scenes = loadSavedScenes();
 
-            const sharedHTML = sharedScene ? `
-                <div class="saved-scene-item">
-                    <span class="saved-scene-name" title="${esc(sharedScene.description)}">🔗 Shared: ${esc(sharedScene.name)}</span>
-                    <span class="saved-scene-meta">${sharedScene.layers.length}L</span>
-                    <button class="scene-action-btn" onclick="playSharedScene()">▶ Play</button>
-                    <button class="scene-action-btn" onclick="saveSharedScene()" title="Keep in your saved scenes">+ Save</button>
-                    <button class="scene-action-btn delete" onclick="dismissSharedScene()">✕</button>
-                </div>` : '';
+            renderSharedBanner();
 
             if (scenes.length === 0) {
-                container.innerHTML = sharedHTML + '<div class="no-saved-scenes">No saved scenes yet</div>';
+                container.innerHTML = '<div class="no-saved-scenes">No saved scenes yet</div>';
                 return;
             }
 
-            container.innerHTML = sharedHTML + scenes.map(scene => {
+            container.innerHTML = scenes.map(scene => {
                 const layerCount = scene.layers.length;
                 const date = new Date(scene.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+                const open = savedOpen.has(scene.id);
                 return `
-                    <div class="saved-scene-item">
-                        <span class="saved-scene-name" title="${esc(scene.description)}">${esc(scene.name)}</span>
-                        <span class="saved-scene-meta">${layerCount}L · ${date}</span>
-                        <button class="scene-action-btn" onclick="playSavedScene(${scene.id})">▶ Play</button>
-                        <button class="scene-action-btn delete" onclick="deleteSavedScene(${scene.id})">✕</button>
+                    <div class="saved-scene-item${open ? ' expanded' : ''}">
+                        <div class="saved-row">
+                            <button class="saved-main" onclick="toggleSavedDetail(${scene.id})" aria-expanded="${open}" aria-controls="saved-detail-${scene.id}">
+                                <span class="strip-chev" aria-hidden="true">▸</span>
+                                <span class="saved-scene-name">${esc(scene.name)}</span>
+                            </button>
+                            <span class="saved-scene-meta">${layerCount}L · ${date}</span>
+                            <button class="scene-action-btn" onclick="playSavedScene(${scene.id})" aria-label="Play ${esc(scene.name)}">▶ Play</button>
+                            <button class="scene-action-btn delete" onclick="deleteSavedScene(${scene.id})" aria-label="Delete ${esc(scene.name)}">✕</button>
+                        </div>
+                        <div class="saved-detail" id="saved-detail-${scene.id}"${open ? '' : ' hidden'}>
+                            <div class="detail-row"><span class="detail-label">Prompt</span>${esc(scene.description || scene.name)}</div>
+                            <div class="detail-row"><span class="detail-label">Layers</span>${scene.layers.map(l => esc(l.query)).join(' · ')}</div>
+                        </div>
                     </div>
                 `;
             }).join('');
+        }
+
+        // Which library rows are expanded (kept across re-renders)
+        const savedOpen = new Set();
+        function toggleSavedDetail(id) {
+            if (savedOpen.has(id)) savedOpen.delete(id); else savedOpen.add(id);
+            renderSavedScenes();
         }
 
         // ── Sharing (#s=… URL hash) ──────────────────────────────────
@@ -2418,7 +3000,8 @@
             }));
         }
 
-        // Shared links are untrusted input: validate everything and only allow Freesound audio URLs.
+        // Legacy long links (#s=<base64 JSON>) still work. Shared data is untrusted input:
+        // validate everything and only allow Freesound audio URLs.
         function decodeScene(encoded) {
             try {
                 const o = JSON.parse(b64urlDecode(encoded));
@@ -2454,28 +3037,141 @@
             }));
         }
 
-        async function shareScene() {
-            if (activeLayers.length === 0) return;
-            const hash = '#s=' + encodeScene(document.getElementById('sceneDescription').value.trim(), snapshotLayers());
-            const url = location.origin + location.pathname + hash;
+        // Ask the server for a short id; fall back to the long self-contained link if it's unreachable.
+        async function createShareHash(description, layers) {
             try {
-                await navigator.clipboard.writeText(url);
-                showStatus('Link copied to clipboard', 'success');
-            } catch {
-                window.prompt('Copy this link to share the scene:', url);
+                const res = await fetch(`${API_BASE_URL}/scenes`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ description, layers })
+                });
+                if (res.status === 429) throw new Error('rate');
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return '#s=' + (await res.json()).id;
+            } catch (e) {
+                console.warn('Short link failed, using long link:', e);
+                return '#s=' + encodeScene(description, layers);
             }
-            history.replaceState(null, '', hash);
         }
 
-        function loadSharedFromHash() {
+        let shareFlashTimer = null;
+        function flashShareButton(ok) {
+            const btn = document.getElementById('shareBtn');
+            clearTimeout(shareFlashTimer);
+            btn.textContent = ok ? '✓ Link copied' : '🔗 Share';
+            btn.classList.toggle('copied', ok);
+            if (ok) {
+                if (navigator.vibrate) navigator.vibrate([25, 40, 25]);
+                shareFlashTimer = setTimeout(() => flashShareButton(false), 2200);
+            }
+        }
+
+        async function shareScene() {
+            if (activeLayers.length === 0) return;
+            const btn = document.getElementById('shareBtn');
+            if (btn.dataset.busy) return;
+            btn.dataset.busy = '1';
+            btn.textContent = '… Sharing';
+
+            const description = document.getElementById('sceneDescription').value.trim();
+            const layers = snapshotLayers();
+            const urlPromise = createShareHash(description, layers)
+                .then(hash => location.origin + location.pathname + hash);
+            let url = null;
+            try {
+                // Hand the clipboard a promise so Safari still counts this as the user's click
+                if (window.ClipboardItem && navigator.clipboard.write) {
+                    await navigator.clipboard.write([new ClipboardItem({
+                        'text/plain': urlPromise.then(u => new Blob([u], { type: 'text/plain' }))
+                    })]);
+                    url = await urlPromise;
+                } else {
+                    url = await urlPromise;
+                    await navigator.clipboard.writeText(url);
+                }
+                flashShareButton(true);
+                showStatus('Link copied to clipboard', 'success');
+            } catch (e) {
+                url = url || await urlPromise;
+                flashShareButton(false);
+                window.prompt('Copy this link to share the scene:', url);
+            } finally {
+                delete btn.dataset.busy;
+                if (!btn.classList.contains('copied')) btn.textContent = '🔗 Share';
+            }
+            history.replaceState(null, '', new URL(url).hash);
+        }
+
+        async function loadSharedFromHash() {
             const m = location.hash.match(/^#s=([A-Za-z0-9_-]+)$/);
             if (!m) return;
-            const scene = decodeScene(m[1]);
-            if (!scene) { showStatus('That shared link could not be read', 'error'); return; }
+            // Landing page first: the Listen button is the user gesture the browser needs
+            setView('shared');
+            document.getElementById('sharedTitle').textContent = 'Loading…';
+            document.getElementById('sharedDesc').textContent = '';
+            document.getElementById('sharedChips').innerHTML = '';
+            const listen = document.getElementById('listenBtn');
+            listen.disabled = true; listen.textContent = 'Loading…';
+
+            let scene = null;
+            if (m[1].length <= 48) {   // short server id
+                try {
+                    const res = await fetch(`${API_BASE_URL}/scenes/${m[1]}`);
+                    if (res.ok) {
+                        const o = await res.json();
+                        // re-validate: reuse the legacy decoder's rules by round-tripping
+                        scene = decodeScene(encodeScene(o.description, o.layers));
+                    }
+                } catch (e) { console.error(e); }
+            } else {
+                scene = decodeScene(m[1]);
+            }
+            if (!scene) {
+                setView('compose');
+                showStatus('That shared link could not be read or has expired', 'error');
+                return;
+            }
             sharedScene = scene;
-            document.getElementById('sceneDescription').value = scene.description;
             renderSavedScenes();
-            showStatus('Shared scene ready. Press Play to listen.', 'info');
+            document.getElementById('sharedTitle').textContent = scene.name;
+            document.getElementById('sharedDesc').textContent = scene.description.length > scene.name.length ? scene.description : '';
+            document.getElementById('sharedChips').innerHTML = scene.layers.filter(l => l.previewUrl).map((l, i) =>
+                `<span class="layer-chip" data-chip="${i}"><span class="chip-fill"></span><span class="chip-text">${esc(l.query)}</span></span>`).join('');
+            listen.disabled = false; listen.textContent = '▶ Listen';
+            listen.focus({ preventScroll: true });
+            playSceneData(scene, { landing: true });   // loads in the background while they read
+        }
+
+        // Progress / done / failed on the landing page's layer chips
+        function chipState(index, state) {
+            const chip = document.querySelector(`[data-chip="${index}"]`);
+            if (!chip) return;
+            if (typeof state === 'number') chip.querySelector('.chip-fill').style.width = Math.round(state * 100) + '%';
+            else if (state === 'done') { chip.classList.add('done'); chip.querySelector('.chip-fill').style.width = '100%'; }
+            else if (state === 'failed') chip.classList.add('failed');
+        }
+
+        function listenShared() {
+            initAudioContext();   // inside the click, so the browser allows sound
+            kickAudio();
+            setView('playing');
+        }
+        function leaveShared() {
+            stopScene();          // cancels loading and returns to compose
+            sharedScene = null;
+            history.replaceState(null, '', location.pathname + location.search);
+            renderSavedScenes();
+        }
+
+        function renderSharedBanner() {
+            const el = document.getElementById('sharedBanner');
+            if (!sharedScene) { el.style.display = 'none'; el.innerHTML = ''; return; }
+            el.style.display = '';
+            el.innerHTML = `<span>🔗 Shared with you</span>
+                <span class="actions">
+                    <button class="scene-action-btn" onclick="saveSharedScene()" title="Keep in your library">+ Save to library</button>
+                    <button class="scene-action-btn delete" onclick="dismissSharedScene()" aria-label="Dismiss">✕</button>
+                </span>`;
         }
         function playSharedScene() { if (sharedScene) playSceneData(sharedScene); }
         function dismissSharedScene() {

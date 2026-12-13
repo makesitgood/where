@@ -334,6 +334,58 @@ app.post('/api/feedback', async (req, res) => {
     }
 });
 
+// ── Shared scenes ────────────────────────────────────────────
+// Clients POST a scene snapshot and get back a short id; the link is #s=<id>.
+// Everything is re-validated here because the data is served back to other people.
+function sanitizeScene(body) {
+    if (!body || !Array.isArray(body.layers)) return null;
+    const str = (x, n) => String(x ?? '').slice(0, n);
+    const layers = body.layers.slice(0, 16).map(l => {
+        const u = str(l && l.previewUrl, 300);
+        if (!/^https:\/\/(cdn\.)?freesound\.org\//.test(u)) return null;
+        const vol = Number(l.volume);
+        const iv = Array.isArray(l.interval) && l.interval.length === 2 && l.interval.every(Number.isFinite)
+            ? l.interval.map(n => Math.min(600000, Math.max(1000, Math.round(n)))) : null;
+        const si = l.soundInfo;
+        return {
+            query: str(l.query, 120),
+            type: ['bed', 'mid', 'event'].includes(l.type) ? l.type : 'mid',
+            volume: Number.isFinite(vol) ? Math.round(Math.min(1, Math.max(0, vol)) * 100) / 100 : 0.5,
+            interval: iv,
+            previewUrl: u,
+            duration: Math.max(0, Math.round(Number(l.duration) || 0)),
+            soundInfo: si && si.id ? { id: str(si.id, 20), name: str(si.name, 120), username: str(si.username, 60), license: str(si.license, 200) } : null
+        };
+    }).filter(Boolean);
+    if (layers.length === 0) return null;
+    return { description: str(body.description, 1000), layers };
+}
+
+app.post('/api/scenes', (req, res) => {
+    const clientIp = req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress;
+    try {
+        const scene = sanitizeScene(req.body);
+        if (!scene) return res.status(400).json({ error: 'Invalid scene' });
+        const result = dbModule.saveSharedScene(scene, clientIp);
+        if (result.rateLimited) return res.status(429).json({ error: 'Too many shares, try again later' });
+        res.json({ id: result.id });
+    } catch (error) {
+        console.error('Share error:', error.message);
+        res.status(500).json({ error: 'Failed to save scene' });
+    }
+});
+
+app.get('/api/scenes/:id', (req, res) => {
+    if (!/^[A-Za-z0-9_-]{6,48}$/.test(req.params.id)) return res.status(400).json({ error: 'Bad id' });
+    try {
+        const scene = dbModule.getSharedScene(req.params.id);
+        if (!scene) return res.status(404).json({ error: 'Scene not found' });
+        res.json(scene);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to load scene' });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`
 ╔════════════════════════════════════════╗

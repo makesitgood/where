@@ -53,6 +53,14 @@ db.exec(`
 
     CREATE INDEX IF NOT EXISTS idx_usage_sound ON sound_usage(sound_id);
     CREATE INDEX IF NOT EXISTS idx_usage_timestamp ON sound_usage(timestamp);
+
+    CREATE TABLE IF NOT EXISTS shared_scenes (
+        id TEXT PRIMARY KEY,
+        data TEXT NOT NULL,
+        client_ip TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_shared_ip_time ON shared_scenes(client_ip, created_at);
 `);
 
 logger.info('Database initialized', { path: dbPath });
@@ -152,6 +160,13 @@ const statements = {
 
     // Check if a sound has been upvoted N+ times globally.
     // Used to badge community favourites.
+    getSharedScene: db.prepare(`SELECT data FROM shared_scenes WHERE id = ?`),
+    insertSharedScene: db.prepare(`INSERT INTO shared_scenes (id, data, client_ip) VALUES (?, ?, ?)`),
+    countRecentShares: db.prepare(`
+        SELECT COUNT(*) as count FROM shared_scenes
+        WHERE client_ip = ? AND created_at > datetime('now', '-1 hour')
+    `),
+
     getGlobalUpvoteCount: db.prepare(`
         SELECT COUNT(*) as count
         FROM feedback
@@ -163,6 +178,30 @@ const statements = {
 module.exports = {
     db,
     statements,
+
+    // Store a scene under a short content-derived id. Identical scenes get the same id,
+    // so re-sharing is idempotent. Returns { id } or { rateLimited: true }.
+    saveSharedScene(scene, clientIp, hourlyLimit = 30) {
+        const json = JSON.stringify(scene);
+        const hash = require('crypto').createHash('sha256').update(json).digest('base64url');
+        for (let len = 8; len <= hash.length; len += 2) {
+            const id = hash.slice(0, len);
+            const existing = statements.getSharedScene.get(id);
+            if (!existing) {
+                if (statements.countRecentShares.get(clientIp).count >= hourlyLimit) return { rateLimited: true };
+                statements.insertSharedScene.run(id, json, clientIp);
+                return { id };
+            }
+            if (existing.data === json) return { id };   // same scene already stored
+            // otherwise a prefix collision: try a longer id
+        }
+        throw new Error('Could not allocate scene id');
+    },
+
+    getSharedScene(id) {
+        const row = statements.getSharedScene.get(id);
+        return row ? JSON.parse(row.data) : null;
+    },
     
     // Record feedback
     recordFeedback(data) {
