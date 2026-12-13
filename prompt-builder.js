@@ -131,6 +131,68 @@ or rethink whether that layer is the right fit for this scene.` : '';
         };
     }
 
+    // Request to adjust a scene that is already playing. Reuses the same system prompt (so the
+    // cached prefix is hit) and overrides the "generate 4-6 layers" task in the user message.
+    // Layers are referred to as L1, L2... so the model can't invent ids.
+    buildAdjustRequest(description, layers, instruction) {
+        const list = layers.map((l, i) => {
+            const every = l.interval ? `, every ${Math.round(l.interval[0] / 1000)}-${Math.round(l.interval[1] / 1000)}s` : '';
+            return `L${i + 1} [${l.type}] "${l.query}" volume ${l.volume.toFixed(2)}${every}${l.locked ? ' (locked)' : ''}`;
+        }).join('\n');
+        const user = `ADJUSTMENT REQUEST. This is NOT a new scene: ignore the "4-6 layers" and "one of each type" rules for this request.
+
+Scene: ${description || '(no description)'}
+
+Layers currently playing:
+${list}
+
+The listener says: "${instruction}"
+
+Reply with a short "summary" (one sentence starting with a past-tense verb, e.g. "Raised the birds and added distant thunder.") and a list of "ops" that make the change. Each op is one of:
+- {"op":"retune","layer":"L2","volume":0.6}  (volume 0.05-1.0; for event layers you may also set "interval":[min_ms,max_ms], 5000-120000)
+- {"op":"remove","layer":"L3"}
+- {"op":"add","type":"mid","query":"owl hoot","tags":"owl night","category":"<from the tag list>","volume":0.4}  (events also need "interval")
+- {"op":"replace","layer":"L1","query":"...","tags":"...","category":"...","volume":0.5}  (same type as the layer it replaces)
+
+Guidelines:
+- Change only what was asked. Leave other layers alone.
+- "more X" / "louder X": raise a matching layer's volume by about 0.15-0.25, or add X if no layer matches. "less X" / "quieter X": lower it by about 0.15-0.25. "no X" / "without X" / "remove X": remove it.
+- "busier" / "more frequent": shorten event intervals and/or raise event volumes. "calmer" / "sparser": lengthen intervals and/or lower volumes.
+- Whole-scene requests ("quieter", "more tropical") may touch several layers, but use at most 6 ops.
+- New layers follow the usual rules: 2-3 word query, 2-4 tags copied exactly from the tag list.
+- Keep between 2 and 8 layers in total. Never touch layers marked (locked) except to retune their volume.
+- If the request is unclear or unrelated to sound, return an empty ops list and say so in the summary.`;
+        return { system: this.systemPrompt, user, schema: this.buildAdjustSchema(), temperature: 0.4 };
+    }
+
+    buildAdjustSchema() {
+        return {
+            type: 'object',
+            properties: {
+                summary: { type: 'string' },
+                ops: {
+                    type: 'array',
+                    maxItems: 6,
+                    items: {
+                        type: 'object',
+                        properties: {
+                            op: { enum: ['retune', 'remove', 'add', 'replace'] },
+                            layer: { type: 'string' },
+                            type: { enum: ['bed', 'mid', 'event'] },
+                            query: { type: 'string' },
+                            tags: { type: 'string' },
+                            category: { enum: this.getCategories() },
+                            volume: { type: 'number' },
+                            interval: { type: 'array', items: { type: 'integer' }, minItems: 2, maxItems: 2 }
+                        },
+                        required: ['op']
+                    }
+                }
+            },
+            required: ['summary', 'ops']
+        };
+    }
+
     // Returns what llm.chatJSON needs
     buildRequest(userDescription, rejectedQueries = []) {
         return {

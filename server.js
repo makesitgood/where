@@ -334,6 +334,81 @@ app.post('/api/feedback', async (req, res) => {
     }
 });
 
+// ── Natural-language adjustment ──────────────────────────────
+// Client sends the playing layers + an instruction. We ask the LLM for a diff, validate it,
+// find Freesound sounds for any additions, and return changes the client applies live.
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+app.post('/api/adjust-scene', async (req, res) => {
+    const clientIp = req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress;
+    try {
+        const apiKey = process.env.FREESOUND_API_KEY;
+        if (!apiKey) return res.status(500).json({ error: 'FREESOUND_API_KEY not set' });
+
+        const instruction = String(req.body.instruction || '').trim().slice(0, 300);
+        const description = String(req.body.description || '').slice(0, 1000);
+        const layers = (Array.isArray(req.body.layers) ? req.body.layers : []).slice(0, 12).map(l => ({
+            id: String(l.id).slice(0, 64),
+            type: ['bed', 'mid', 'event'].includes(l.type) ? l.type : 'mid',
+            query: String(l.query || '').slice(0, 120),
+            volume: Number.isFinite(Number(l.volume)) ? clamp(Number(l.volume), 0, 1) : 0.5,
+            interval: Array.isArray(l.interval) && l.interval.length === 2 && l.interval.every(Number.isFinite) ? l.interval : null,
+            locked: !!l.locked
+        }));
+        if (!instruction) return res.status(400).json({ error: 'Say what to change' });
+        if (layers.length === 0) return res.status(400).json({ error: 'No layers to adjust' });
+
+        console.log(`\n🎚️  Adjust: "${instruction}" (${layers.length} layers)`);
+        const { data, seconds } = await chatJSON(promptBuilder.buildAdjustRequest(description, layers, instruction));
+        console.log(`   ✅ LLM responded in ${seconds}s with ${data.ops?.length || 0} ops`);
+
+        const byRef = ref => layers[parseInt(String(ref || '').replace(/^L/i, ''), 10) - 1];
+        const out = { summary: String(data.summary || '').slice(0, 300), remove: [], retune: [], add: [], replace: [], skipped: [] };
+        const searches = [];   // { kind, replaceId?, layer }
+
+        for (const op of (Array.isArray(data.ops) ? data.ops : []).slice(0, 6)) {
+            const target = byRef(op.layer);
+            const volume = Number.isFinite(op.volume) ? clamp(op.volume, 0.05, 1) : null;
+            const interval = Array.isArray(op.interval) && op.interval.length === 2 && op.interval.every(Number.isFinite)
+                ? op.interval.map(n => clamp(Math.round(n), 5000, 120000)).sort((a, b) => a - b) : null;
+
+            if (op.op === 'retune' && target) {
+                if (volume === null && !interval) continue;
+                out.retune.push({ id: target.id, volume, interval: target.type === 'event' ? interval : null });
+            } else if (op.op === 'remove' && target) {
+                if (target.locked) { out.skipped.push(`Kept locked layer "${target.query}"`); continue; }
+                out.remove.push(target.id);
+            } else if ((op.op === 'add' || (op.op === 'replace' && target)) && op.query) {
+                if (op.op === 'replace' && target.locked) { out.skipped.push(`Kept locked layer "${target.query}"`); continue; }
+                const type = op.op === 'replace' ? target.type : (['bed', 'mid', 'event'].includes(op.type) ? op.type : 'mid');
+                searches.push({
+                    kind: op.op, replaceId: target?.id,
+                    layer: {
+                        type, query: String(op.query).slice(0, 120), tags: op.tags || '',
+                        volume: volume ?? target?.volume ?? 0.5,
+                        interval: type === 'event' ? (interval || target?.interval || [20000, 60000]) : undefined
+                    }
+                });
+            }
+        }
+
+        const found = await Promise.allSettled(searches.map(s => searchLayer(s.layer, apiKey, clientIp, description)));
+        found.forEach((r, i) => {
+            const s = searches[i];
+            const sound = r.status === 'fulfilled' ? r.value : null;
+            if (!sound) { out.skipped.push(`Couldn't find a sound for "${s.layer.query}"`); return; }
+            if (s.kind === 'replace') out.replace.push({ id: s.replaceId, sound });
+            else out.add.push(sound);
+        });
+
+        res.json(out);
+    } catch (error) {
+        console.error('Adjust error:', error.message);
+        if (error.message.includes('ECONNREFUSED')) return res.status(503).json({ error: 'The LLM is not running' });
+        res.status(500).json({ error: 'Could not adjust the scene', message: error.message });
+    }
+});
+
 // ── Shared scenes ────────────────────────────────────────────
 // Clients POST a scene snapshot and get back a short id; the link is #s=<id>.
 // Everything is re-validated here because the data is served back to other people.

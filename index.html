@@ -960,6 +960,20 @@
             .np-actions .save-btn { padding: 0.4rem 0.4rem; white-space: nowrap; font-size: 0.9rem; }
         }
 
+        /* Adjust bar */
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .adjust-bar { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+        .adjust-bar input { flex: 1; min-width: 0; padding: 0.8rem 1rem; font-size: 0.95rem; }
+        .adjust-bar .primary-btn { width: auto; flex: none; padding: 0.7rem 1.4rem; font-size: 1.15rem; }
+        .adjust-bar .primary-btn:disabled { background: var(--bg-tertiary); }
+        .adjust-result { margin-bottom: 1rem; padding: 0.6rem 0.9rem; border-left: 3px solid var(--success); background: var(--bg-secondary); border-radius: 0 8px 8px 0; color: var(--text-secondary); font-size: 1.05rem; line-height: 1.4; }
+        .adjust-result.error { border-color: var(--warning); color: var(--warning); }
+        .adjust-result .skipped { display: block; margin-top: 0.25rem; font-size: 0.95rem; color: var(--text-dim); }
+        .np-notes { margin-top: 0.6rem; padding: 0.75rem 1rem 0.75rem 2.2rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); font-size: 1.05rem; line-height: 1.45; display: grid; gap: 0.5rem; }
+        .np-notes .you { color: var(--text-primary); }
+        .np-notes .did { display: block; color: var(--text-dim); font-size: 0.95rem; }
+        @media (max-width: 600px) { .adjust-bar .primary-btn { padding: 0.7rem 1rem; } }
+
         /* Reactive background canvas sits behind everything */
         #bgCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
         .container { position: relative; z-index: 1; }
@@ -1022,6 +1036,7 @@
                         <div class="eyebrow">Now playing</div>
                         <h2 class="np-h"><button class="np-title-btn" id="npToggle" onclick="toggleNpDetail()" aria-expanded="false" aria-controls="npPrompt"><span id="npTitle"></span><span class="np-chev" aria-hidden="true">▾</span></button></h2>
                         <p id="npPrompt" class="np-prompt" hidden></p>
+                        <ol id="npNotes" class="np-notes" hidden></ol>
                     </div>
                     <div class="np-actions">
                         <button class="save-btn" onclick="setView('compose'); document.getElementById('sceneDescription').focus()" title="Choose a new scene (keeps playing)">＋ New</button>
@@ -1031,6 +1046,13 @@
                     </div>
                 </div>
                 <div id="sharedBanner" class="shared-banner" style="display:none"></div>
+                <form class="adjust-bar" onsubmit="adjustScene(); return false;">
+                    <label for="adjustInput" class="sr-only">Adjust this scene</label>
+                    <input type="text" id="adjustInput" maxlength="300" autocomplete="off" enterkeyhint="send"
+                           placeholder="Adjust it: more birds, less traffic, add distant thunder…">
+                    <button class="primary-btn" id="adjustBtn" type="submit">Adjust</button>
+                </form>
+                <div id="adjustResult" class="adjust-result" role="status" hidden></div>
                 <div class="mixer-bar">
                     <button class="save-btn" id="expandAllBtn" onclick="toggleAllLayers()" disabled aria-pressed="false">▾ Expand all</button>
                     <button class="save-btn" id="shuffleBtn" onclick="shuffleUnlocked()" disabled
@@ -2191,6 +2213,149 @@
                        failed ? 'error' : 'success');
         }
 
+        // ── Natural-language adjust ──────────────────────────────────
+        // "more birds, less traffic, add distant thunder": the server returns a diff, applied live
+        // with gentle fades so nothing restarts.
+        let adjusting = false;
+
+        function showAdjustResult(text, notes = [], isError = false) {
+            const el = document.getElementById('adjustResult');
+            el.className = 'adjust-result' + (isError ? ' error' : '');
+            el.innerHTML = esc(text) + notes.map(n => `<span class="skipped">${esc(n)}</span>`).join('');
+            el.hidden = false;
+        }
+
+        async function adjustScene() {
+            const input = document.getElementById('adjustInput');
+            const btn = document.getElementById('adjustBtn');
+            const instruction = input.value.trim();
+            if (!instruction || adjusting) return;
+            if (activeLayers.length === 0) { showAdjustResult('Nothing is playing yet.', [], true); return; }
+            if (document.getElementById('generateBtn').disabled) { showAdjustResult('Wait for the scene to finish loading first.', [], true); return; }
+
+            adjusting = true;
+            input.disabled = true; btn.disabled = true; btn.textContent = 'Thinking…';
+            const myId = generationId;
+            try {
+                const res = await fetch(`${API_BASE_URL}/adjust-scene`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        description: npDescription,
+                        instruction,
+                        layers: activeLayers.map(l => ({
+                            id: l.id, type: l.config.type, query: l.config.query, volume: l.config.volume,
+                            interval: l.config.interval || null, locked: !!l.locked
+                        }))
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                if (generationId !== myId) return;   // scene changed while the LLM was thinking
+
+                const notes = await applyAdjustment(data, myId);
+                if (generationId !== myId) return;
+                adjustLog.push({ instruction, summary: data.summary });
+                renderNpNotes();
+                input.value = '';
+                showAdjustResult(data.summary || 'Done.', [...(data.skipped || []), ...notes]);
+            } catch (e) {
+                showAdjustResult(`Couldn't adjust: ${e.message}`, [], true);
+            } finally {
+                adjusting = false;
+                input.disabled = false; btn.disabled = false; btn.textContent = 'Adjust';
+            }
+        }
+
+        // Returns notes about anything that couldn't be applied
+        async function applyAdjustment(r, myId) {
+            initAudioContext();
+            const notes = [];
+            const now = audioContext.currentTime;
+            const byId = id => activeLayers.find(l => l.id === id);
+
+            for (const t of r.retune || []) {
+                const layer = byId(t.id);
+                if (!layer) continue;
+                if (t.volume != null) {
+                    layer.config.volume = t.volume;
+                    if (layer.gainNode) layer.gainNode.gain.setTargetAtTime(t.volume, now, 0.8);   // glide, don't jump
+                }
+                if (t.interval && layer.config.type === 'event') {
+                    layer.config.interval = t.interval;
+                    if (layer.isPlaying && layer.eventTimeout) scheduleNextEvent(layer);
+                }
+            }
+
+            // Removed (and replaced) layers fade out, then stop
+            [...(r.remove || []), ...(r.replace || []).map(x => x.id)].forEach(id => {
+                const layer = byId(id);
+                if (!layer || layer.locked) return;
+                activeLayers = activeLayers.filter(l => l !== layer);
+                if (layer.gainNode) layer.gainNode.gain.setTargetAtTime(0, now, 0.5);
+                setTimeout(() => stopLayer(layer), 2500);
+            });
+
+            // New sounds (skip any we're already playing)
+            const incoming = [...(r.add || []), ...(r.replace || []).map(x => x.sound)].filter(sound => {
+                const dupe = activeLayers.some(l => l.soundInfo?.id === sound.id);
+                if (dupe) notes.push(`Already had "${sound.name}"`);
+                return !dupe;
+            });
+
+            renderLayers();
+            const container = document.getElementById('layers');
+            if (incoming.length && activeLayers.length === 0) container.innerHTML = '';
+            const tag = Date.now();
+            incoming.forEach((sound, i) => {
+                const cfg = sound._layer || {};
+                container.insertAdjacentHTML('beforeend', `
+                    <div class="layer strip pending" data-adj="${tag}-${i}">
+                        <div class="strip-row"><span class="strip-main"><span class="strip-chev" aria-hidden="true">▸</span><span class="strip-name">${esc(cfg.query || sound.name)}</span>
+                        <span class="layer-type type-${esc(cfg.type || 'mid')}">${esc(cfg.type || 'mid')}</span></span></div>
+                        <div class="layer-pending-bar"><div class="pending-fill"></div></div>
+                    </div>`);
+            });
+
+            await Promise.allSettled(incoming.map(async (sound, i) => {
+                const pending = () => document.querySelector(`[data-adj="${tag}-${i}"]`);
+                const url = sound.previews?.['preview-hq-mp3'];
+                const buf = url ? await loadSound(url, pct => {
+                    const f = pending()?.querySelector('.pending-fill');
+                    if (f) f.style.width = Math.round(pct * 100) + '%';
+                }) : null;
+                if (generationId !== myId) return;
+                if (!buf) { pending()?.remove(); notes.push(`Couldn't load "${sound.name}"`); return; }
+
+                const cfg = { ...(sound._layer || { type: 'mid', volume: 0.5 }) };
+                if (!(cfg.volume > 0) || !isFinite(cfg.volume)) cfg.volume = 0.5;
+                const dur = sound.duration || 0;
+                if (dur > 0 && dur < 8 && cfg.type !== 'event') { cfg.type = 'event'; cfg.interval = cfg.interval || [20000, 60000]; }
+                else if (dur > 60 && cfg.type === 'event') { cfg.type = 'mid'; delete cfg.interval; }
+
+                const layer = createLayer(cfg, buf, `layer-${Date.now()}-a${i}`);
+                layer.soundInfo  = soundInfoFrom(sound);
+                layer.previewUrl = url;
+                layer.duration   = dur;
+                layer.upvotes    = sound._upvotes || { personal: false, communityCount: 0 };
+                layer.seenSoundIds.add(sound.id);
+                activeLayers.push(layer);
+                playLayer(layer);
+                queueEnrich(layer);
+
+                const t = audioContext.currentTime;     // ease in over a few seconds
+                layer.gainNode.gain.cancelScheduledValues(t);
+                layer.gainNode.gain.setValueAtTime(0, t);
+                layer.gainNode.gain.linearRampToValueAtTime(cfg.volume, t + 3);
+
+                const el = pending();
+                if (el) el.outerHTML = renderLayerHTML(layer, 'activated'); else renderLayers();
+            }));
+
+            if (generationId === myId) { renderLayers(); updateTransportUI(); }
+            return notes;
+        }
+
         function renderLayerHTML(layer, extraClass = '') {
             const id = layer.id;
             const q = esc(layer.config.query);
@@ -2506,6 +2671,9 @@
             npDescription = description || title;
             const wrap = document.querySelector('.np-title-wrap');
             wrap.classList.remove('open');
+            adjustLog.length = 0;
+            document.getElementById('npNotes').hidden = true;
+            document.getElementById('adjustResult').hidden = true;
             document.getElementById('npToggle').setAttribute('aria-expanded', 'false');
             document.getElementById('npPrompt').hidden = true;
             document.getElementById('npTitle').textContent = title;
@@ -2516,7 +2684,7 @@
             const t = document.getElementById('npTitle');
             const wrap = document.querySelector('.np-title-wrap');
             const differs = npDescription && npDescription !== t.textContent;
-            wrap.dataset.more = String(wrap.classList.contains('open') || differs || t.scrollHeight > t.clientHeight + 1);
+            wrap.dataset.more = String(wrap.classList.contains('open') || differs || adjustLog.length > 0 || t.scrollHeight > t.clientHeight + 1);
         }
         function toggleNpDetail() {
             const wrap = document.querySelector('.np-title-wrap');
@@ -2525,6 +2693,16 @@
             document.getElementById('npToggle').setAttribute('aria-expanded', String(open));
             const t = document.getElementById('npTitle');
             document.getElementById('npPrompt').hidden = !(open && npDescription && npDescription !== t.textContent);
+            document.getElementById('npNotes').hidden = !(open && adjustLog.length);
+            updateNpMore();
+        }
+
+        // Everything the listener has asked for, in order, with what changed
+        const adjustLog = [];
+        function renderNpNotes() {
+            const ol = document.getElementById('npNotes');
+            ol.innerHTML = adjustLog.map(a => `<li><span class="you">“${esc(a.instruction)}”</span><span class="did">${esc(a.summary || 'No change')}</span></li>`).join('');
+            ol.hidden = !(adjustLog.length && document.querySelector('.np-title-wrap').classList.contains('open'));
             updateNpMore();
         }
         window.addEventListener('resize', () => { if (currentView() === 'playing') updateNpMore(); });
