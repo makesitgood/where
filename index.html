@@ -450,6 +450,8 @@
                     <button class="preset-btn" onclick="loadPreset('rain')">🌧️ Rainy Evening</button>
                     <button class="preset-btn" onclick="loadPreset('forest')">🌲 Forest Path</button>
                     <button class="preset-btn" onclick="loadPreset('beach')">🌊 Ocean Beach</button>
+                    <button class="preset-btn" onclick="loadPreset('starship')">🚀 Starship</button>
+                    <button class="preset-btn" onclick="loadPreset('carnival')">🎡 Carnival</button>
                 </div>
                 
                 <div class="scene-input-group">
@@ -544,6 +546,67 @@
                     { type: 'mid', query: 'seagulls beach', tags: 'seagull bird ocean', volume: 0.3 },
                     { type: 'event', query: 'boat motor distant', tags: 'boat motor water', volume: 0.2, interval: [30000, 90000] },
                     { type: 'mid', query: 'wind beach', tags: 'wind ocean', volume: 0.25 }
+                ]
+            },
+
+            starship: {
+                description: "You are on the bridge of an FTL starship during night shift, you're heading towards a starbase at top cruising speed, there are no immediate emergencies",
+                layers: [
+                  {
+                    "type": "bed",
+                    "query": "sci-fi room tone",
+                    "tags": "hum drone atmosphere spaceship spaceship-bridge",
+                    "volume": 0.5
+                  },
+                  {
+                    "type": "bed",
+                    "query": "low rumble loop",
+                    "tags": "engine drone deep steady",
+                    "volume": 0.45
+                  },
+                  {
+                    "type": "mid",
+                    "query": "electronic beep computer",
+                    "tags": "sci-fi interface data processing tech",
+                    "volume": 0.3
+                  },
+                  {
+                    "type": "event",
+                    "query": "pneumatic door hiss",
+                    "tags": "sci-fi slide air steam ship",
+                    "volume": 0.35,
+                    "interval": [30000, 90000]
+                  }
+                ],
+            },
+            carnival: {
+                description: "You're at a country fair. There are food vendors, games of chance and skill booths to win stuffed animals, and various carnival rides like ferris wheel.",
+                layers: [
+                  {
+                    "type": "bed",
+                    "query": "fairground crowd ambience",
+                    "tags": "carnival festival outdoor people chatter",
+                    "volume": 0.6
+                  },
+                  {
+                    "type": "bed",
+                    "query": "carousel organ music",
+                    "tags": "fairground calliope music merry-go-round",
+                    "volume": 0.4
+                  },
+                  {
+                    "type": "mid",
+                    "query": "mechanical ride motor",
+                    "tags": "gears whirring machine fairground",
+                    "volume": 0.35
+                  },
+                  {
+                    "type": "event",
+                    "query": "fairground bell ring",
+                    "tags": "winner carnival game arcade",
+                    "volume": 0.3,
+                    "interval": [15000, 45000]
+                  }
                 ]
             }
         };

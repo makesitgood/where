@@ -5,7 +5,11 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "tags:scrape": "node tag-scraper.js",
+    "tags:sample": "node tag-sampler.js",
+    "tags:update": "node update-tags.js",
+    "tags:build": "npm run tags:scrape && npm run tags:sample"
   },
   "keywords": [
     "ambient",
