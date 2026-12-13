@@ -1,0 +1,268 @@
+// concept-mappings.json
+// Manual curations: maps high-level concepts to known-good Freesound tags
+// This helps translate user intentions into searchable terms
+
+{
+  "last_updated": "2025-02-18",
+  "version": "1.0",
+  
+  "concepts": {
+    
+    // Time of day
+    "morning": {
+      "tags": ["birds", "dawn", "rooster", "quiet", "ambience"],
+      "avoid": ["morning"], 
+      "note": "Describe the sounds, not the time"
+    },
+    "night": {
+      "tags": ["crickets", "night", "dark", "quiet", "nocturnal"],
+      "good": true
+    },
+    "evening": {
+      "tags": ["dusk", "evening", "sunset", "birds"],
+      "good": true
+    },
+    
+    // Weather
+    "rain": {
+      "tags": ["rain", "rainfall", "storm", "weather", "water", "wet"],
+      "queries": ["rain loop", "rain steady", "rainfall ambience"]
+    },
+    "storm": {
+      "tags": ["storm", "thunder", "rain", "wind", "weather"],
+      "queries": ["thunderstorm", "storm wind", "heavy rain"]
+    },
+    "wind": {
+      "tags": ["wind", "breeze", "gust", "air"],
+      "queries": ["wind gusts", "wind loop", "breeze"]
+    },
+    "snow": {
+      "tags": ["snow", "winter", "footsteps-snow", "wind"],
+      "queries": ["snow footsteps", "wind winter", "blizzard"]
+    },
+    
+    // Nature locations
+    "forest": {
+      "tags": ["forest", "woods", "trees", "nature", "birds", "ambience"],
+      "queries": ["forest ambience", "woods atmosphere", "trees wind"]
+    },
+    "beach": {
+      "tags": ["beach", "ocean", "waves", "sea", "seagulls", "water"],
+      "queries": ["ocean waves", "beach ambience", "seaside"]
+    },
+    "ocean": {
+      "tags": ["ocean", "sea", "waves", "water", "coast"],
+      "queries": ["ocean waves", "sea ambience", "water"]
+    },
+    "mountain": {
+      "tags": ["mountain", "wind", "nature", "altitude", "wilderness"],
+      "queries": ["mountain wind", "wilderness", "nature ambience"]
+    },
+    "river": {
+      "tags": ["river", "stream", "water", "flowing", "nature"],
+      "queries": ["river flowing", "stream water", "creek"]
+    },
+    "jungle": {
+      "tags": ["jungle", "tropical", "rainforest", "insects", "birds"],
+      "queries": ["jungle ambience", "tropical forest", "rainforest"]
+    },
+    
+    // Urban locations
+    "city": {
+      "tags": ["city", "urban", "traffic", "street", "ambience"],
+      "queries": ["city ambience", "urban atmosphere", "city traffic"]
+    },
+    "downtown": {
+      "tags": ["city", "urban", "busy", "traffic", "crowd"],
+      "queries": ["city traffic", "urban busy", "downtown atmosphere"]
+    },
+    "street": {
+      "tags": ["street", "road", "traffic", "urban", "cars"],
+      "queries": ["street ambience", "traffic", "busy street"]
+    },
+    "subway": {
+      "tags": ["subway", "metro", "train", "underground", "station"],
+      "queries": ["subway ambience", "metro train", "underground"]
+    },
+    "airport": {
+      "tags": ["airport", "plane", "announcement", "crowd", "terminal"],
+      "queries": ["airport ambience", "terminal", "plane"]
+    },
+    "train-station": {
+      "tags": ["train", "station", "railway", "platform", "announcement"],
+      "queries": ["train station", "railway platform", "station ambience"]
+    },
+    "market": {
+      "tags": ["market", "vendor", "crowd", "busy", "shopping"],
+      "queries": ["market ambience", "street market", "vendors"]
+    },
+    
+    // Indoor spaces
+    "cafe": {
+      "tags": ["cafe", "coffee", "restaurant", "indoor", "chatter", "ambience"],
+      "queries": ["cafe ambience", "coffee shop", "restaurant background"]
+    },
+    "restaurant": {
+      "tags": ["restaurant", "dining", "dishes", "chatter", "indoor"],
+      "queries": ["restaurant ambience", "dining room", "cafe"]
+    },
+    "office": {
+      "tags": ["office", "workplace", "typing", "indoor", "computer"],
+      "queries": ["office ambience", "workplace", "typing background"]
+    },
+    "library": {
+      "tags": ["library", "quiet", "pages", "indoor", "room-tone"],
+      "queries": ["library quiet", "room tone quiet", "pages turning"]
+    },
+    "bar": {
+      "tags": ["bar", "pub", "crowd", "chatter", "glasses", "music"],
+      "queries": ["bar ambience", "pub crowd", "restaurant busy"]
+    },
+    "gym": {
+      "tags": ["gym", "fitness", "exercise", "weights", "indoor"],
+      "queries": ["gym ambience", "weights", "exercise"]
+    },
+    "hospital": {
+      "tags": ["hospital", "medical", "beep", "corridor", "indoor"],
+      "queries": ["hospital ambience", "medical", "corridor"]
+    },
+    "school": {
+      "tags": ["school", "classroom", "children", "playground", "hallway"],
+      "queries": ["school ambience", "classroom", "children"]
+    },
+    
+    // Events & celebrations
+    "party": {
+      "tags": ["party", "crowd", "music", "chatter", "celebration"],
+      "queries": ["party ambience", "crowd celebration", "music background"]
+    },
+    "celebration": {
+      "tags": ["celebration", "crowd", "cheering", "fireworks", "party"],
+      "queries": ["crowd celebration", "cheering", "party"]
+    },
+    "festival": {
+      "tags": ["festival", "crowd", "music", "outdoor", "celebration"],
+      "queries": ["festival ambience", "crowd outdoor", "music crowd"]
+    },
+    "concert": {
+      "tags": ["concert", "crowd", "music", "cheering", "venue"],
+      "queries": ["concert crowd", "audience", "venue ambience"]
+    },
+    "fireworks": {
+      "tags": ["fireworks", "explosion", "celebration", "bang", "outdoor"],
+      "queries": ["fireworks", "fireworks distant", "celebration"]
+    },
+    
+    // Transportation
+    "car": {
+      "tags": ["car", "vehicle", "engine", "driving", "traffic"],
+      "queries": ["car engine", "vehicle", "driving"]
+    },
+    "traffic": {
+      "tags": ["traffic", "cars", "road", "urban", "vehicles"],
+      "queries": ["traffic ambience", "cars passing", "busy road"]
+    },
+    "highway": {
+      "tags": ["highway", "traffic", "cars", "fast", "road"],
+      "queries": ["highway traffic", "cars fast", "freeway"]
+    },
+    "airplane": {
+      "tags": ["airplane", "plane", "aircraft", "jet", "flying"],
+      "queries": ["plane flying", "airplane", "jet"]
+    },
+    "train": {
+      "tags": ["train", "railway", "tracks", "locomotive"],
+      "queries": ["train passing", "railway", "train horn"]
+    },
+    "boat": {
+      "tags": ["boat", "ship", "motor", "water", "ocean"],
+      "queries": ["boat motor", "ship", "water vehicle"]
+    },
+    
+    // Animals
+    "birds": {
+      "tags": ["birds", "chirping", "singing", "nature", "tweet"],
+      "queries": ["birds chirping", "birds singing", "bird nature"]
+    },
+    "dogs": {
+      "tags": ["dog", "bark", "animal", "pet"],
+      "queries": ["dog bark", "dog", "barking"]
+    },
+    "cats": {
+      "tags": ["cat", "meow", "purr", "animal", "pet"],
+      "queries": ["cat meow", "cat purr", "cat"]
+    },
+    "insects": {
+      "tags": ["insects", "bugs", "crickets", "cicadas", "buzz"],
+      "queries": ["insects", "crickets", "bugs"]
+    },
+    "crickets": {
+      "tags": ["crickets", "cricket", "night", "insects", "chirping"],
+      "queries": ["crickets night", "cricket", "insects night"]
+    },
+    
+    // Activities
+    "cooking": {
+      "tags": ["cooking", "kitchen", "sizzle", "chop", "pot"],
+      "queries": ["cooking sounds", "kitchen", "food preparation"]
+    },
+    "eating": {
+      "tags": ["eating", "chewing", "food", "mouth"],
+      "queries": ["eating", "chewing", "food"]
+    },
+    "walking": {
+      "tags": ["footsteps", "walking", "steps", "walk"],
+      "queries": ["footsteps", "walking", "steps"]
+    },
+    "running": {
+      "tags": ["running", "footsteps", "jogging", "fast"],
+      "queries": ["running footsteps", "jogging", "fast steps"]
+    },
+    "typing": {
+      "tags": ["typing", "keyboard", "computer", "keys"],
+      "queries": ["typing keyboard", "keyboard", "typing"]
+    },
+    "writing": {
+      "tags": ["writing", "pen", "paper", "pencil"],
+      "queries": ["writing pen", "paper", "pen paper"]
+    },
+    
+    // Household
+    "door": {
+      "tags": ["door", "open", "close", "creak", "slam"],
+      "queries": ["door open", "door close", "door"]
+    },
+    "water": {
+      "tags": ["water", "tap", "faucet", "running", "pour"],
+      "queries": ["water running", "tap", "faucet"]
+    },
+    "clock": {
+      "tags": ["clock", "ticking", "tick-tock", "time"],
+      "queries": ["clock ticking", "tick tock", "clock"]
+    },
+    "phone": {
+      "tags": ["phone", "ring", "ringtone", "mobile", "call"],
+      "queries": ["phone ring", "ringtone", "phone call"]
+    },
+    
+    // Moods (avoid - too subjective)
+    "scary": {
+      "avoid": true,
+      "note": "Too subjective - use concrete sounds instead",
+      "alternatives": ["wind", "creak", "distant-sounds", "dark-ambience"]
+    },
+    "peaceful": {
+      "avoid": true,
+      "note": "Describe the scene, not the mood",
+      "alternatives": ["quiet-ambience", "nature", "gentle-sounds"]
+    },
+    "energetic": {
+      "avoid": true,
+      "alternatives": ["crowd", "busy", "fast", "active"]
+    },
+    "calm": {
+      "avoid": true,
+      "alternatives": ["quiet", "gentle", "soft", "ambient"]
+    }
+  }
+}
