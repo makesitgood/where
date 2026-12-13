@@ -3,7 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const fetch = require('node-fetch');
 const { promptBuilder } = require('./prompt-builder');
-const { chatJSON, warmUp, MODEL } = require('./llm');
+const { chatJSON, chatJSONStream, warmUp, MODEL } = require('./llm');
 const dbModule = require('./db');
 require('dotenv').config();
 
@@ -53,15 +53,30 @@ app.get('/api/search', async (req, res) => {
     const clientIp = req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress;
     const startTime = Date.now();
 
+    // ?stream=1 → newline-delimited JSON: {t:'layer',...} per planned layer as the LLM writes it,
+    // then one {t:'done', ...the usual response body}. Errors become {t:'error'}.
+    const streaming = req.query.stream === '1';
+    let out = res;
+    if (streaming) {
+        res.set({ 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no' });
+        res.flushHeaders?.();
+        const write = o => { if (!res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
+        out = {
+            json: body => { write({ t: 'done', ...body }); res.end(); },
+            status: code => ({ json: body => { write({ t: 'error', status: code, ...body }); res.end(); } })
+        };
+        out.write = write;
+    }
+
     try {
         const { query } = req.query;
         const apiKey = process.env.FREESOUND_API_KEY;
 
         if (!apiKey) {
-            return res.status(500).json({ error: 'Server configuration error: FREESOUND_API_KEY not set' });
+            return out.status(500).json({ error: 'Server configuration error: FREESOUND_API_KEY not set' });
         }
         if (!query) {
-            return res.status(400).json({ error: 'Query parameter required' });
+            return out.status(400).json({ error: 'Query parameter required' });
         }
 
         // Detect scene description vs simple search
@@ -69,7 +84,7 @@ app.get('/api/search', async (req, res) => {
             /\b(in|at|on|with|during|while)\b/i.test(query);
 
         if (!isSceneDescription) {
-            return simpleSearch(query, apiKey, res);
+            return simpleSearch(query, apiKey, out);
         }
 
         console.log(`\n🎬 Scene: "${query}"`);
@@ -80,10 +95,24 @@ app.get('/api/search', async (req, res) => {
         }
 
         let layers;
+        let prefetchedSearches = [];
         try {
-            const { data, seconds } = await chatJSON(promptBuilder.buildRequest(query, rejectedQueries));
+            // Each layer's Freesound search starts the moment the LLM finishes writing it
+            const prefetched = [];  // in LLM order, so index i matches layers[i]
+            const request = promptBuilder.buildRequest(query, rejectedQueries);
+            const { data, seconds } = streaming
+                ? await chatJSONStream({
+                    ...request,
+                    onItem: layer => {
+                        if (!layer?.query) return;
+                        out.write({ t: 'layer', type: layer.type, query: layer.query });
+                        prefetched.push(searchLayer(layer, apiKey, clientIp, query).catch(() => null));
+                    }
+                })
+                : await chatJSON(request);
             console.log(`   ✅ LLM (${MODEL}) responded in ${seconds}s`);
             layers = data;
+            prefetchedSearches = prefetched;
 
             const missingTypes = ['bed', 'mid', 'event'].filter(t => !layers.some(l => l.type === t));
             if (missingTypes.length > 0) {
@@ -93,13 +122,16 @@ app.get('/api/search', async (req, res) => {
             }
         } catch (error) {
             console.error(`   ❌ LLM failed (${error.message}), falling back to simple search`);
-            return simpleSearch(query, apiKey, res);
+            return simpleSearch(query, apiKey, out);
         }
 
         console.log(`   🔍 Searching Freesound for ${layers.length} layers in parallel...`);
 
         const searchAll = async layerList => {
-            const settled = await Promise.allSettled(layerList.map(layer => searchLayer(layer, apiKey, clientIp, query)));
+            const settled = await Promise.allSettled(layerList.map(layer => {
+                const early = prefetchedSearches[layers.indexOf(layer)];
+                return early || searchLayer(layer, apiKey, clientIp, query);
+            }));
             return settled.map(r => (r.status === 'fulfilled' ? r.value : null));
         };
 
@@ -121,11 +153,11 @@ app.get('/api/search', async (req, res) => {
 
         console.log(`   ✅ ${results.length}/${layers.length} layers have sounds (${Date.now() - startTime}ms)`);
 
-        return res.json({ results, count: results.length, query, generated_by_llm: true });
+        return out.json({ results, count: results.length, query, generated_by_llm: true });
 
     } catch (error) {
         console.error('Search error:', error.message);
-        res.status(500).json({ error: 'Internal server error', message: error.message });
+        out.status(500).json({ error: 'Internal server error', message: error.message });
     }
 });
 

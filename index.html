@@ -473,6 +473,18 @@
             color: var(--text-dim);
         }
 
+        .plan-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; max-width: 34rem; }
+        .plan-chip {
+            padding: 0.25rem 0.8rem; border-radius: 999px; font-size: 0.95rem; color: var(--text-secondary);
+            background: var(--bg-tertiary); border: 1px solid var(--border);
+            animation: planIn 0.35s ease both;
+        }
+        .plan-chip.bed { border-color: #3b82f6; }
+        .plan-chip.mid { border-color: var(--accent); }
+        .plan-chip.event { border-color: var(--warning); }
+        @keyframes planIn { from { opacity: 0; transform: translateY(4px); } }
+        @media (prefers-reduced-motion: reduce) { .plan-chip { animation: none; } }
+
         .layer.pending {
             opacity: 0.6;
         }
@@ -1306,11 +1318,15 @@
             }
         }
         
-        function showGeneratingState(phase) {
+        function showGeneratingState(phase, planned = []) {
+            const plan = planned.length
+                ? `<div class="plan-list">${planned.map(l => `<span class="plan-chip ${esc(l.type)}">${esc(l.query)}</span>`).join('')}</div>`
+                : '';
             document.getElementById('layers').innerHTML = `
                 <div class="generating-state">
                     <div class="generating-spinner"></div>
                     <div class="generating-phase">${phase}</div>
+                    ${plan}
                     <div class="generating-hint">Click Cancel to stop</div>
                 </div>
             `;
@@ -1347,6 +1363,49 @@
             }
         }
         
+        // Scene search that streams the LLM's plan: onLayer({type, query}) fires as each layer is
+        // decided, and the promise resolves with the final sounds. Falls back to a plain JSON reply.
+        async function searchScene(description, onLayer) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/search?query=${encodeURIComponent(description)}&stream=1`);
+                const isStream = (response.headers.get('content-type') || '').includes('ndjson');
+                if (!response.ok && !isStream) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error || `API error: ${response.status}`);
+                }
+                if (!isStream || !response.body) {
+                    return (await response.json()).results || [];
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let pending = '', results = null;
+                const handle = line => {
+                    if (!line.trim()) return;
+                    let msg;
+                    try { msg = JSON.parse(line); } catch { return; }
+                    if (msg.t === 'layer') onLayer(msg);
+                    else if (msg.t === 'done') results = msg.results || [];
+                    else if (msg.t === 'error') throw new Error(msg.error || 'Search failed');
+                };
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    pending += decoder.decode(value, { stream: true });
+                    const lines = pending.split('\n');
+                    pending = lines.pop();
+                    lines.forEach(handle);
+                }
+                handle(pending);
+                if (results === null) throw new Error('Connection lost while planning');
+                return results;
+            } catch (error) {
+                console.error('Search error:', error);
+                showStatus(`Search error: ${error.message}`, 'error');
+                return [];
+            }
+        }
+
         async function loadSound(url, onProgress) {
             try {
                 const response = await fetch(url);
@@ -2516,7 +2575,12 @@
             showGeneratingState('Generating layer plan…');
 
             try {
-                const results = await searchFreesound(description);
+                const planned = [];
+                const results = await searchScene(description, layer => {
+                    if (generationId !== myId) return;
+                    planned.push(layer);
+                    showGeneratingState('Planning layers…', planned);
+                });
                 if (generationId !== myId) return; // user hit cancel while LLM was running
 
                 if (!results || results.length === 0) {

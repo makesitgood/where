@@ -80,6 +80,88 @@ async function chatJSON({ system, user, schema, temperature = 0.7 }) {
     return { data, seconds: Math.round((body.total_duration || 0) / 1e9) };
 }
 
+// Pulls complete top-level objects out of a JSON array as it streams in.
+// feed(text) returns the objects that finished with this chunk.
+function arrayItemExtractor() {
+    let buf = '', pos = 0, depth = 0, inStr = false, esc = false, start = -1;
+    return function feed(text) {
+        buf += text;
+        const items = [];
+        for (; pos < buf.length; pos++) {
+            const c = buf[pos];
+            if (inStr) {
+                if (esc) esc = false;
+                else if (c === '\\') esc = true;
+                else if (c === '"') inStr = false;
+                continue;
+            }
+            if (c === '"') inStr = true;
+            else if (c === '{' || c === '[') { if (c === '{' && depth === 1) start = pos; depth++; }
+            else if (c === '}' || c === ']') {
+                depth--;
+                if (c === '}' && depth === 1 && start >= 0) {
+                    try { items.push(JSON.parse(buf.slice(start, pos + 1))); } catch {}
+                    start = -1;
+                }
+            }
+        }
+        return items;
+    };
+}
+
+// Like chatJSON, but streams from Ollama and calls onItem(obj) as each element of a
+// top-level JSON array completes. Resolves with the same { data, seconds } at the end.
+async function chatJSONStream({ system, user, schema, temperature = 0.7, onItem }) {
+    const messages = [];
+    if (system) messages.push({ role: 'system', content: system });
+    messages.push({ role: 'user', content: user });
+
+    const started = Date.now();
+    const response = await fetch(`${OLLAMA_URL}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            model: MODEL, messages, stream: true, think: THINK, format: schema, keep_alive: KEEP_ALIVE,
+            options: { temperature, ...(NUM_CTX ? { num_ctx: NUM_CTX } : {}) }
+        })
+    });
+    if (!response.ok) {
+        const err = new Error(`Ollama error: ${response.status}`);
+        err.status = response.status;
+        throw err;
+    }
+
+    const feed = arrayItemExtractor();
+    let raw = '', pending = '';
+    const handleLine = line => {
+        if (!line.trim()) return;
+        let msg;
+        try { msg = JSON.parse(line); } catch { return; }
+        const piece = msg.message?.content || '';
+        if (!piece) return;
+        raw += piece;
+        if (onItem) for (const item of feed(piece)) onItem(item);
+    };
+
+    for await (const chunk of response.body) {
+        pending += chunk.toString('utf8');
+        const lines = pending.split('\n');
+        pending = lines.pop();
+        lines.forEach(handleLine);
+    }
+    handleLine(pending);
+
+    let data;
+    try {
+        data = JSON.parse(raw);
+    } catch {
+        const err = new Error('LLM returned invalid JSON');
+        err.raw = raw;
+        throw err;
+    }
+    return { data, seconds: Math.round((Date.now() - started) / 1000) };
+}
+
 // Loads the model and caches the system prompt prefix so the first real request is fast.
 // Generates one token and throws the result away. Never throws.
 async function warmUp(system) {
@@ -104,4 +186,4 @@ async function warmUp(system) {
     }
 }
 
-module.exports = { chatJSON, buildLayerSchema, warmUp, MODEL };
+module.exports = { chatJSON, chatJSONStream, buildLayerSchema, warmUp, MODEL };
