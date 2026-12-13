@@ -54,6 +54,20 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS idx_usage_sound ON sound_usage(sound_id);
     CREATE INDEX IF NOT EXISTS idx_usage_timestamp ON sound_usage(timestamp);
 
+    CREATE TABLE IF NOT EXISTS hits (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        day TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        ref TEXT,
+        country TEXT,
+        device TEXT,
+        standalone INTEGER DEFAULT 0,
+        is_return INTEGER DEFAULT 0,
+        visitor TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_hits_day ON hits (day, kind);
+
     CREATE TABLE IF NOT EXISTS feedback_notes (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         message TEXT NOT NULL,
@@ -171,6 +185,8 @@ const statements = {
 
     // Check if a sound has been upvoted N+ times globally.
     // Used to badge community favourites.
+    insertHit: db.prepare(`INSERT INTO hits (day, kind, ref, country, device, standalone, is_return, visitor) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
+    countHitsByVisitorToday: db.prepare(`SELECT COUNT(*) as count FROM hits WHERE visitor = ? AND day = ?`),
     insertNote: db.prepare(`INSERT INTO feedback_notes (message, contact, context, user_agent, client_ip) VALUES (?, ?, ?, ?, ?)`),
     countNotesByIp: db.prepare(`SELECT COUNT(*) as count FROM feedback_notes WHERE client_ip = ? AND created_at > datetime('now', ?)`),
     countNotesToday: db.prepare(`SELECT COUNT(*) as count FROM feedback_notes WHERE created_at > datetime('now', '-1 day')`),

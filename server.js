@@ -468,6 +468,33 @@ function sanitizeScene(body) {
     return { description: str(body.description, 1000), layers };
 }
 
+// Privacy-friendly usage counts: no cookies, no IPs stored. A visitor is a hash of ip+browser+day+a
+// secret that changes on every server start, so it counts unique visitors per day but can't be
+// reversed or followed across days. Country comes from Cloudflare's header on the tunnel.
+// Read the numbers with: node stats.js
+const HIT_KINDS = new Set(['visit', 'generate', 'share_created', 'share_opened', 'listen']);
+const hitSecret = require('crypto').randomBytes(16).toString('hex');
+app.post('/api/hit', (req, res) => {
+    res.status(204).end();   // never make the page wait on analytics
+    try {
+        const b = req.body || {};
+        if (!HIT_KINDS.has(b.kind)) return;
+        const ip = req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress || '';
+        const day = new Date().toISOString().slice(0, 10);
+        const visitor = require('crypto').createHash('sha256')
+            .update(`${ip}|${req.headers['user-agent'] || ''}|${day}|${hitSecret}`).digest('hex').slice(0, 16);
+        if (dbModule.statements.countHitsByVisitorToday.get(visitor, day).count >= 300) return;   // keep one noisy client from skewing things
+        const clean = (v, n) => (typeof v === 'string' ? v.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, n) : '') || null;
+        const country = clean(req.headers['cf-ipcountry'], 2);
+        dbModule.statements.insertHit.run(
+            day, b.kind, clean(b.ref, 40) || 'direct', country,
+            b.device === 'mobile' ? 'mobile' : 'desktop', b.standalone ? 1 : 0, b.returning ? 1 : 0, visitor
+        );
+    } catch (error) {
+        console.error('Hit error:', error.message);
+    }
+});
+
 // Feedback / questions from the app. Read them with: node notes.js
 // Spam defences: a hidden honeypot field, a minimum time-to-write, length caps, and per-IP / global
 // daily limits in the DB. Bots that trip the honeypot or timer get a normal-looking OK and nothing is stored.

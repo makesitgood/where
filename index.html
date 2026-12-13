@@ -2669,6 +2669,7 @@
             }
 
             const myId = ++generationId;
+            track('generate');
             setTitle(description);
             setView('playing');
 
@@ -3553,6 +3554,7 @@
                 });
                 if (res.status === 429) throw new Error('rate');
                 if (!res.ok) throw new Error('HTTP ' + res.status);
+                track('share_created');
                 return '#s=' + (await res.json()).id;
             } catch (e) {
                 console.warn('Short link failed, using long link:', e);
@@ -3613,6 +3615,7 @@
             if (!m) return;
             // Landing page first: the Listen button is the user gesture the browser needs
             setView('shared');
+            track('share_opened');
             document.getElementById('sharedTitle').textContent = 'Loading…';
             document.getElementById('sharedDesc').textContent = '';
             document.getElementById('sharedChips').innerHTML = '';
@@ -3658,6 +3661,7 @@
         }
 
         function listenShared() {
+            track('listen');
             initAudioContext();   // inside the click, so the browser allows sound
             kickAudio();
             setView('playing');
@@ -3696,6 +3700,36 @@
             showStatus('Saved to your scenes', 'success');
         }
         window.addEventListener('hashchange', loadSharedFromHash);
+
+        // ── Usage counts ─────────────────────────────────────────────
+        // Anonymous event counts sent to our own server: no cookies, no IPs stored, and nothing is
+        // sent at all if the browser has Do Not Track on. `?ref=something` on a link tags where a visit came from.
+        const trackRef = (() => {
+            const own = location.hostname;
+            const fromUrl = new URLSearchParams(location.search).get('ref') || new URLSearchParams(location.search).get('utm_source');
+            if (fromUrl) return fromUrl;
+            try { const h = new URL(document.referrer).hostname.replace(/^www\./, ''); return h && h !== own ? h : 'direct'; } catch { return 'direct'; }
+        })();
+        function track(kind) {
+            if (navigator.doNotTrack === '1' || API_BASE_URL.includes('localhost')) return;
+            try {
+                fetch(`${API_BASE_URL}/hit`, {
+                    method: 'POST', keepalive: true,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        kind, ref: trackRef,
+                        device: matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop',
+                        standalone: matchMedia('(display-mode: standalone)').matches,
+                        returning: !!localStorage.getItem('where_seen')
+                    })
+                }).catch(() => {});
+            } catch (e) {}
+        }
+        if (!sessionStorage.getItem('where_visit_sent')) {
+            sessionStorage.setItem('where_visit_sent', '1');
+            track('visit');
+            localStorage.setItem('where_seen', '1');
+        }
 
         // Render saved scenes on page load
         renderSavedScenes();
