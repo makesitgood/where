@@ -468,6 +468,32 @@ function sanitizeScene(body) {
     return { description: str(body.description, 1000), layers };
 }
 
+// Feedback / questions from the app. Read them with: node notes.js
+// Spam defences: a hidden honeypot field, a minimum time-to-write, length caps, and per-IP / global
+// daily limits in the DB. Bots that trip the honeypot or timer get a normal-looking OK and nothing is stored.
+app.post('/api/notes', (req, res) => {
+    const clientIp = req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress;
+    try {
+        const b = req.body || {};
+        const message = typeof b.message === 'string' ? b.message.trim() : '';
+        if (message.length < 5) return res.status(400).json({ error: 'Please write a little more' });
+        if (message.length > 2000) return res.status(400).json({ error: 'That is a bit long (2000 characters max)' });
+
+        if (b.website || !(Number(b.elapsed) >= 3000)) return res.json({ ok: true });   // honeypot / too fast
+
+        const contact = typeof b.contact === 'string' ? b.contact.trim().slice(0, 200) : '';
+        const context = typeof b.context === 'string' ? b.context.slice(0, 2000) : '';
+        const userAgent = (req.headers['user-agent'] || '').slice(0, 200);
+        const result = dbModule.saveNote({ message, contact, context, userAgent }, clientIp);
+        if (result.rateLimited) return res.status(429).json({ error: 'Too many messages just now, please try again later' });
+        if (result.ok) console.log(`\n💬 New feedback note (${message.length} chars)`);
+        res.json({ ok: true });
+    } catch (error) {
+        console.error('Note error:', error.message);
+        res.status(500).json({ error: 'Could not save your message' });
+    }
+});
+
 app.post('/api/scenes', (req, res) => {
     const clientIp = req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress;
     try {

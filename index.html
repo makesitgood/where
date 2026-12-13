@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Where?</title>
+    <meta name="theme-color" content="#0a0e1a">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Where?">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Source+Code+Pro:wght@400;500&display=swap');
         
@@ -21,7 +29,7 @@
             --accent-dim: #4f46e5;
             --text-primary: #e2e8f0;
             --text-secondary: #94a3b8;
-            --text-dim: #64748b;
+            --text-dim: #8392a8;
             --border: #2d3548;
             --success: #10b981;
             --warning: #f59e0b;
@@ -973,6 +981,49 @@
         }
 
         /* Adjust bar */
+        .shortcut-hint { margin: 0.4rem 0 0; font-size: 0.8rem; color: var(--text-dim); font-family: 'Source Code Pro', monospace; }
+        /* Library cards */
+        .lib-tools { margin-bottom: 1rem; }
+        .lib-tools input { margin: 0; }
+        .lib-count { font-family: 'Source Code Pro', monospace; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.6rem; }
+        .lib-card { background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 12px; padding: 0.35rem 0.35rem 0.85rem; }
+        .lib-card.expanded { border-color: var(--accent-dim); }
+        .lib-head { display: block; width: 100%; text-align: left; background: none; border: none; box-shadow: none; color: inherit;
+            font-family: inherit; padding: 0.65rem 0.75rem 0.4rem; cursor: pointer; border-radius: 10px; }
+        .lib-head:hover { background: none; transform: none; box-shadow: none; }
+        .lib-name { display: flex; align-items: baseline; gap: 0.5rem; font-size: 1.2rem; line-height: 1.25; color: var(--text-primary); overflow-wrap: anywhere; }
+        .lib-name .strip-chev { transform: none; }
+        .lib-card.expanded .lib-name .strip-chev { transform: rotate(90deg); }
+        .lib-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 0.3rem;
+            color: var(--text-secondary); font-size: 1rem; line-height: 1.4; padding-left: 1.3rem; }
+        .lib-card.expanded .lib-desc { display: block; -webkit-line-clamp: unset; }
+        .lib-meta { margin-top: 0.4rem; padding-left: 1.3rem; font-family: 'Source Code Pro', monospace; font-size: 0.78rem; color: var(--text-dim); }
+        .lib-detail { padding: 0.25rem 0.75rem 0.6rem 2.05rem; }
+        .lib-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+        .lib-chip { padding: 0.2rem 0.7rem; border-radius: 999px; font-size: 0.9rem; color: var(--text-secondary);
+            background: var(--bg-secondary); border: 1px solid var(--border); overflow-wrap: anywhere; }
+        .lib-chip.bed { border-color: #3b82f6; } .lib-chip.mid { border-color: var(--accent); } .lib-chip.event { border-color: var(--warning); }
+        .lib-actions { display: flex; gap: 0.5rem; padding: 0.4rem 0.75rem 0; }
+        .lib-actions button { min-height: 2.75rem; border-radius: 8px; font-size: 1rem; padding: 0 1rem; cursor: pointer; font-family: inherit;
+            background: transparent; border: 1px solid var(--border); color: var(--text-secondary); box-shadow: none; transform: none; }
+        .lib-actions button:hover { border-color: var(--accent); color: var(--text-primary); background: transparent; transform: none; box-shadow: none; }
+        .lib-actions .lib-play { flex: 1; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+        .lib-actions .lib-play:hover { background: var(--accent-dim); border-color: var(--accent-dim); color: #fff; }
+        .lib-actions .lib-del.confirm { border-color: var(--warning); color: var(--warning); }
+        .lib-empty { text-align: center; color: var(--text-dim); padding: 2rem 0.5rem; line-height: 1.5; }
+        .drawer-foot { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+        .drawer-foot .save-btn { width: 100%; min-height: 2.75rem; }
+        .site-foot { margin-top: 2.5rem; text-align: center; }
+        #feedbackOverlay textarea { width: 100%; min-height: 8rem; margin-bottom: 0.75rem; resize: vertical; }
+        #feedbackOverlay .fb-contact { margin-bottom: 0.75rem; }
+        #feedbackOverlay .fb-check { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 1rem; font-size: 0.95rem; color: var(--text-secondary); }
+        #feedbackOverlay .fb-check input { width: auto; margin: 0; }
+        #feedbackOverlay .fb-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+        #feedbackOverlay .fb-error { color: var(--warning); font-size: 0.95rem; margin: -0.25rem 0 0.75rem; }
+        .skip-link { position: absolute; left: 0.5rem; top: -4rem; z-index: 100; padding: 0.6rem 1rem; border-radius: 6px;
+            background: var(--accent); color: #fff; text-decoration: none; transition: top 0.15s ease; }
+        .skip-link:focus { top: 0.5rem; }
+        main:focus { outline: none; }
         .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .adjust-bar { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
         .adjust-bar input { flex: 1; min-width: 0; padding: 0.8rem 1rem; font-size: 0.95rem; }
@@ -993,6 +1044,7 @@
 </head>
 <body data-view="compose">
     <canvas id="bgCanvas" aria-hidden="true"></canvas>
+    <a class="skip-link" href="#main">Skip to content</a>
     <div class="container">
         <header class="site-header">
             <div class="brand">
@@ -1002,7 +1054,7 @@
             <button class="save-btn" id="libBtn" onclick="toggleLibrary(true)" aria-haspopup="dialog">📚 Library</button>
         </header>
 
-        <main>
+        <main id="main" tabindex="-1">
             <!-- COMPOSE: nothing playing (or choosing the next scene) -->
             <section id="composeView" class="view" aria-label="Create a scene">
                 <button id="backLink" class="link-btn" onclick="setView('playing')" style="display:none">← Back to the current scene</button>
@@ -1027,6 +1079,7 @@
                     <button class="chip" onclick="loadPreset('carnival')">🎡 Carnival</button>
                     <button class="chip chip-dice" onclick="surpriseMe()">🎲 Surprise me</button>
                 </div>
+                <div class="site-foot"><button class="link-btn" onclick="openFeedback()">💬 Questions or feedback?</button></div>
             </section>
 
             <!-- SHARED: landing from a share link -->
@@ -1080,9 +1133,9 @@
     <!-- Sticky transport (playing view only) -->
     <div id="transport" class="transport" role="region" aria-label="Playback controls">
         <div class="transport-inner">
-            <button class="control-btn" id="pauseBtn" onclick="togglePause()" disabled title="Pause (Space)" aria-label="Pause or resume">⏸</button>
-            <button class="control-btn" id="muteBtn" onclick="toggleMute()" title="Mute (M)" aria-label="Mute">🔊</button>
-            <input type="range" class="layer-slider" id="masterSlider" min="0" max="1" step="0.01" aria-label="Master volume"
+            <button class="control-btn" id="pauseBtn" onclick="togglePause()" disabled title="Pause (Space)" aria-label="Pause">⏸</button>
+            <button class="control-btn" id="muteBtn" onclick="toggleMute()" title="Mute (M)" aria-label="Mute" aria-pressed="false">🔊</button>
+            <input type="range" class="layer-slider" id="masterSlider" min="0" max="1" step="0.01" aria-label="Master volume" aria-valuetext="90 percent"
                    oninput="setMaster(parseFloat(this.value))">
             <span class="control-value" id="masterValue">90%</span>
             <button class="control-btn" id="moreBtn" onclick="toggleMore()" aria-expanded="false" aria-controls="morePanel" aria-label="More options" title="Sleep timer, space, evolve">⋯</button>
@@ -1110,6 +1163,7 @@
                 <label class="opt-row" title="Layers slowly swell, fade and drift across the stereo field">Evolve
                     <input type="checkbox" id="driftToggle" onchange="setDrift(this.checked)">
                 </label>
+                <p class="shortcut-hint">Space pause · M mute · / type · Esc close</p>
             </div>
         </div>
     </div>
@@ -1123,21 +1177,46 @@
                 <h3 id="libTitle">Library</h3>
                 <button class="scene-action-btn" id="libClose" onclick="toggleLibrary(false)" aria-label="Close library">✕</button>
             </div>
+            <div id="libTools" class="lib-tools" hidden>
+                <label for="libFilter" class="sr-only">Filter saved scenes</label>
+                <input type="search" id="libFilter" placeholder="Filter scenes…" autocomplete="off" oninput="libFilter = this.value; renderSavedScenes()">
+            </div>
             <div id="savedSceneList" class="saved-scene-list"></div>
+            <div class="drawer-foot">
+                <button class="save-btn" onclick="openFeedback(true)">💬 Questions or feedback</button>
+            </div>
         </aside>
     </div>
 
     <!-- Name prompt overlay (hidden by default) -->
     <div id="namePromptOverlay" class="name-prompt-overlay" style="display:none;" onclick="handleOverlayClick(event)">
-        <div class="name-prompt-box">
-            <h3>Name this scene</h3>
-            <input type="text" id="sceneNameInput" placeholder="e.g. Rainy Tokyo night" maxlength="60"
+        <div class="name-prompt-box" role="dialog" aria-modal="true" aria-labelledby="namePromptTitle">
+            <h3 id="namePromptTitle">Name this scene</h3>
+            <input type="text" id="sceneNameInput" aria-labelledby="namePromptTitle" placeholder="e.g. Rainy Tokyo night" maxlength="60"
                 onkeydown="if(event.key==='Enter') confirmSaveScene(); if(event.key==='Escape') cancelSaveScene();">
             <div class="name-prompt-buttons">
                 <button onclick="confirmSaveScene()">Save</button>
                 <button class="secondary" onclick="cancelSaveScene()">Cancel</button>
             </div>
         </div>
+    </div>
+
+    <!-- Feedback dialog -->
+    <div id="feedbackOverlay" class="name-prompt-overlay" style="display:none;" onclick="if(event.target===this) closeFeedback()">
+        <form class="name-prompt-box" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle" onsubmit="sendFeedback(event)">
+            <h3 id="feedbackTitle">Questions or feedback</h3>
+            <label for="fbMessage" class="sr-only">Your message</label>
+            <textarea id="fbMessage" maxlength="2000" placeholder="What's working, what's confusing, what would you like to see?" required></textarea>
+            <label for="fbContact" class="sr-only">Contact (optional)</label>
+            <input type="text" id="fbContact" class="fb-contact" maxlength="200" autocomplete="email" placeholder="Email for a reply (optional)">
+            <input type="text" id="fbWebsite" class="fb-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <label class="fb-check" id="fbContextRow"><input type="checkbox" id="fbContext" checked> Include what's playing, to help me understand</label>
+            <div class="fb-error" id="fbError" role="alert" hidden></div>
+            <div class="name-prompt-buttons">
+                <button type="submit" id="fbSend">Send</button>
+                <button type="button" class="secondary" onclick="closeFeedback()">Cancel</button>
+            </div>
+        </form>
     </div>
 
     <script src="config.js" onerror="void 0"></script>
@@ -1325,7 +1404,7 @@
             document.getElementById('layers').innerHTML = `
                 <div class="generating-state">
                     <div class="generating-spinner"></div>
-                    <div class="generating-phase">${phase}</div>
+                    <div class="generating-phase" role="status">${phase}</div>
                     ${plan}
                     <div class="generating-hint">Click Cancel to stop</div>
                 </div>
@@ -1336,6 +1415,7 @@
             const status = document.getElementById('status');
             status.textContent = message;
             status.className = 'status visible ' + type;
+            status.setAttribute('role', type === 'error' ? 'alert' : 'status');
             clearTimeout(showStatus.timer);
             showStatus.timer = setTimeout(() => status.classList.remove('visible'), type === 'error' ? 7000 : 4000);
         }
@@ -1611,6 +1691,7 @@
             settings.master = v;
             saveSettings();
             document.getElementById('masterValue').textContent = Math.round(v * 100) + '%';
+            document.getElementById('masterSlider').setAttribute('aria-valuetext', Math.round(v * 100) + ' percent');
             if (isMuted && v > 0) { isMuted = false; updateTransportUI(); }
             applyMaster();
         }
@@ -1724,18 +1805,48 @@
             const idle = isPaused || (audioContext && audioContext.state !== 'running' && activeLayers.length > 0);
             pauseBtn.textContent = idle ? '▶' : '⏸';
             pauseBtn.title = idle ? 'Start / resume (Space)' : 'Pause (Space)';
+            pauseBtn.setAttribute('aria-label', idle ? 'Play' : 'Pause');
+            muteBtn.setAttribute('aria-pressed', String(isMuted));
             muteBtn.textContent = isMuted ? '🔇' : '🔊';
             muteBtn.title = isMuted ? 'Unmute (M)' : 'Mute (M)';
             if ('mediaSession' in navigator) {
                 navigator.mediaSession.playbackState =
                     activeLayers.length === 0 ? 'none' : (isPaused ? 'paused' : 'playing');
             }
+            syncMediaAnchor(activeLayers.length > 0 && !isPaused);
+        }
+
+        // Chrome on Android only builds a lock-screen player for a media element with a real,
+        // finite track; our live MediaStream doesn't qualify. So a silent looping clip plays
+        // alongside purely as the anchor the media session attaches to.
+        let anchorEl = null;
+        function startMediaAnchor() {
+            if (anchorEl) return;
+            try {
+                const rate = 8000, secs = 10, n = rate * secs;
+                const buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+                const str = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+                str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt ');
+                v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+                v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+                str(36, 'data'); v.setUint32(40, n, true);
+                new Uint8Array(buf, 44).fill(128);   // 8-bit PCM silence
+                anchorEl = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+                anchorEl.loop = true;
+                anchorEl.play().catch(() => {});
+            } catch (e) { anchorEl = null; }
+        }
+        function syncMediaAnchor(playing) {
+            if (!anchorEl) return;
+            if (playing && anchorEl.paused) anchorEl.play().catch(() => {});
+            else if (!playing && !anchorEl.paused) anchorEl.pause();
         }
 
         let mediaSessionReady = false;
         function initMediaSession() {
             if (mediaSessionReady || !('mediaSession' in navigator)) return;
             mediaSessionReady = true;
+            startMediaAnchor();
             const safe = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) {} };
             safe('play',  () => { if (isPaused) togglePause(); });
             safe('pause', () => { if (!isPaused) togglePause(); });
@@ -1745,7 +1856,8 @@
         function setNowPlaying(title) {
             if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
             const t = title.length > 70 ? title.slice(0, 67) + '…' : title;
-            navigator.mediaSession.metadata = new MediaMetadata({ title: t, artist: 'Where?', album: 'Ambient scene' });
+            navigator.mediaSession.metadata = new MediaMetadata({ title: t, artist: 'Where?', album: 'Ambient scene',
+                artwork: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] });
             updateTransportUI();
         }
 
@@ -1753,6 +1865,7 @@
             const slider = document.getElementById('masterSlider');
             slider.value = settings.master;
             document.getElementById('masterValue').textContent = Math.round(settings.master * 100) + '%';
+            slider.setAttribute('aria-valuetext', Math.round(settings.master * 100) + ' percent');
             document.getElementById('spaceSelect').value = settings.space;
             document.getElementById('driftToggle').checked = settings.drift;
             updateTransportUI();
@@ -1765,6 +1878,10 @@
             if (tag === 'textarea' || tag === 'input' || tag === 'select') return;
             if (e.code === 'Space' && tag !== 'button') { e.preventDefault(); togglePause(); }
             else if (e.code === 'KeyM') { toggleMute(); }
+            else if (e.key === '/') {
+                const target = document.getElementById(currentView() === 'playing' ? 'adjustInput' : 'sceneDescription');
+                if (target && target.offsetParent !== null) { e.preventDefault(); target.focus(); }
+            }
         });
 
         // ── Layers ───────────────────────────────────────────────────
@@ -2433,17 +2550,17 @@
                         <button class="strip-main" onclick="toggleLayer('${id}')" aria-expanded="${open}" aria-controls="detail-${id}">
                             <span class="strip-chev" aria-hidden="true">▸</span>
                             <span class="strip-name">${q}</span>
-                            ${layer.locked ? '<span class="lock-badge" title="Locked: survives regenerate">🔒</span>' : ''}
+                            ${layer.locked ? '<span class="lock-badge" title="Locked: survives regenerate" role="img" aria-label="Locked">🔒</span>' : ''}
                             <span class="layer-type type-${type}">${type}</span>
                         </button>
                         <div class="strip-vol">
                             <input type="range" class="layer-slider" min="0" max="1" step="0.01" value="${layer.config.volume}"
-                                aria-label="Volume: ${q}"
+                                aria-label="Volume: ${q}" aria-valuetext="${vol} percent"
                                 oninput="updateLayerVolume('${id}', parseFloat(this.value)); this.nextElementSibling.textContent = Math.round(this.value * 100) + '%'">
                             <span class="control-value">${vol}%</span>
                         </div>
                     </div>
-                    <div class="layer-meter"><div class="layer-meter-fill" data-meter="${id}"></div></div>
+                    <div class="layer-meter" aria-hidden="true"><div class="layer-meter-fill" data-meter="${id}"></div></div>
                     <div class="strip-detail" id="detail-${id}"${open ? '' : ' hidden'}>
                         ${layer.soundInfo ? `<div class="detail-row"><span class="detail-label">Sound</span>♪ ${creditHTML(layer.soundInfo)}</div>` : ''}
                         <div class="detail-row"><span class="detail-label">Searched for</span>${q}${liked ? ' ' + liked : ''}</div>
@@ -2452,18 +2569,18 @@
                         <div class="control-row">
                             <label>Frequency</label>
                             <input type="range" class="layer-slider" min="5000" max="120000" step="1000" value="${freq}"
-                                aria-label="Event frequency: ${q}"
+                                aria-label="Event frequency: ${q}" aria-valuetext="every ${Math.round(freq / 1000)} seconds"
                                 oninput="updateLayerFrequency('${id}', parseInt(this.value)); this.nextElementSibling.textContent = Math.round(this.value / 1000) + 's'">
                             <span class="control-value">${Math.round(freq / 1000)}s</span>
                         </div>` : ''}
                         <div class="detail-actions">
-                            <button class="control-btn" onclick="previewLayer('${id}')">▶ Preview</button>
+                            <button class="control-btn" onclick="previewLayer('${id}')" aria-label="Preview ${q}">▶ Preview</button>
                             <button class="control-btn" onclick="rateLayer('${id}', 'up', event)"
-                                title="${layer.locked ? 'Already locked' : 'Lock this sound'}" ${layer.locked ? 'disabled' : ''}>${layer.locked ? '🔒 Locked' : '👍 Lock'}</button>
+                                title="${layer.locked ? 'Already locked' : 'Lock this sound'}" aria-label="${layer.locked ? 'Locked: ' : 'Lock '}${q}" ${layer.locked ? 'disabled' : ''}>${layer.locked ? '🔒 Locked' : '👍 Lock'}</button>
                             <button class="control-btn" onclick="rateLayer('${id}', 'down', event)"
-                                title="Bad sound" ${layer.locked ? 'disabled' : ''}>👎 Bad</button>
+                                title="Bad sound" aria-label="Bad sound: ${q}, find another" ${layer.locked ? 'disabled' : ''}>👎 Bad</button>
                             <button class="control-btn recycle-btn" onclick="recycleLayer('${id}')"
-                                title="${layer.locked ? 'Unlock to replace' : 'Try a different sound'}" ${layer.locked ? 'disabled' : ''}>♻️ Swap</button>
+                                title="${layer.locked ? 'Unlock to replace' : 'Try a different sound'}" aria-label="Swap sound: ${q}" ${layer.locked ? 'disabled' : ''}>♻️ Swap</button>
                         </div>
                     </div>
                 </div>
@@ -2728,6 +2845,13 @@
             if (v === 'compose') document.getElementById('backLink').style.display = activeLayers.length ? '' : 'none';
             if (v !== 'playing') closeMore();
             window.scrollTo({ top: 0 });
+            // If the focused control just vanished with the old view, hand focus to the new one
+            const a = document.activeElement;
+            if (!a || a === document.body || a.offsetParent === null) {
+                const target = v === 'playing' ? '#npToggle' : v === 'shared' ? '#listenBtn'
+                    : (matchMedia('(pointer: fine)').matches ? '#sceneDescription' : '#main');
+                document.querySelector(target)?.focus({ preventScroll: true });
+            }
         }
         // Title is a quick reference (clamped to two lines); tapping it reveals the full prompt.
         let npDescription = '';
@@ -2793,14 +2917,20 @@
         }
 
         let libReturnFocus = null;
+        // While a modal is open, the page behind it can't be tabbed to or read by a screen reader
+        function setBackgroundInert(on) {
+            document.querySelectorAll('.container, #transport').forEach(el => { el.inert = on; });
+        }
         function toggleLibrary(open) {
             const el = document.getElementById('libOverlay');
             if (open) {
                 libReturnFocus = document.activeElement;
                 el.hidden = false;
+                setBackgroundInert(true);
                 document.getElementById('libClose').focus();
             } else if (!el.hidden) {
                 el.hidden = true;
+                setBackgroundInert(false);
                 if (libReturnFocus && libReturnFocus.focus) libReturnFocus.focus();
             }
         }
@@ -2811,7 +2941,36 @@
             document.getElementById('moreBtn').setAttribute('aria-expanded', String(open));
         }
         function closeMore() { toggleMore(false); }
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { toggleLibrary(false); closeMore(); } });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (document.getElementById('feedbackOverlay').style.display === 'flex') closeFeedback();
+                if (document.getElementById('namePromptOverlay').style.display === 'flex') cancelSaveScene();
+                toggleLibrary(false); closeMore();
+            }
+            // Keep Tab inside whichever modal is open
+            if (e.key === 'Tab') {
+                const modal = document.getElementById('feedbackOverlay').style.display === 'flex'
+                    ? document.querySelector('#feedbackOverlay .name-prompt-box')
+                    : document.getElementById('namePromptOverlay').style.display === 'flex'
+                    ? document.querySelector('#namePromptOverlay .name-prompt-box')
+                    : (!document.getElementById('libOverlay').hidden ? document.querySelector('#libOverlay .drawer') : null);
+                if (!modal) return;
+                const focusable = [...modal.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')]
+                    .filter(el => !el.disabled && el.offsetParent !== null);
+                if (!focusable.length) return;
+                const first = focusable[0], last = focusable[focusable.length - 1];
+                if (!modal.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+                else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            }
+        });
+        // Screen readers get "45 percent" / "every 30 seconds" instead of a raw 0.45 / 30000
+        document.addEventListener('input', (e) => {
+            const el = e.target;
+            if (!el.matches?.('input[type=range]') || el.id === 'masterSlider') return;
+            const v = parseFloat(el.value);
+            el.setAttribute('aria-valuetext', parseFloat(el.max) <= 1 ? `${Math.round(v * 100)} percent` : `every ${Math.round(v / 1000)} seconds`);
+        });
         document.addEventListener('pointerdown', (e) => {
             if (!e.target.closest('#morePanel, #moreBtn')) closeMore();
         });
@@ -3019,12 +3178,17 @@
             const overlay = document.getElementById('namePromptOverlay');
             const input = document.getElementById('sceneNameInput');
             input.value = '';
+            saveReturnFocus = document.activeElement;
             overlay.style.display = 'flex';
+            setBackgroundInert(true);
             setTimeout(() => input.focus(), 50);
         }
 
+        let saveReturnFocus = null;
         function cancelSaveScene() {
             document.getElementById('namePromptOverlay').style.display = 'none';
+            setBackgroundInert(false);
+            if (saveReturnFocus?.focus) saveReturnFocus.focus();
         }
 
         function handleOverlayClick(e) {
@@ -3168,44 +3332,120 @@
         }, { capture: true }));
 
         function deleteSavedScene(id) {
-            const scenes = loadSavedScenes().filter(s => s.id !== id);
-            persistSavedScenes(scenes);
+            if (pendingDelete !== id) {   // first tap arms it, second tap (within 3s) deletes
+                pendingDelete = id;
+                clearTimeout(pendingDeleteTimer);
+                pendingDeleteTimer = setTimeout(() => { pendingDelete = null; renderSavedScenes(); }, 3000);
+                renderSavedScenes();
+                return;
+            }
+            clearTimeout(pendingDeleteTimer);
+            pendingDelete = null;
+            persistSavedScenes(loadSavedScenes().filter(s => s.id !== id));
             renderSavedScenes();
         }
 
+        // ── Feedback ─────────────────────────────────────────────────
+        let fbOpenedAt = 0, fbReturnFocus = null;
+        function openFeedback(fromLibrary) {
+            fbReturnFocus = fromLibrary ? document.getElementById('libBtn') : document.activeElement;
+            if (fromLibrary) toggleLibrary(false);
+            document.getElementById('fbError').hidden = true;
+            document.getElementById('fbContextRow').hidden = activeLayers.length === 0;
+            document.getElementById('fbSend').disabled = false;
+            document.getElementById('feedbackOverlay').style.display = 'flex';
+            setBackgroundInert(true);
+            fbOpenedAt = Date.now();
+            setTimeout(() => document.getElementById('fbMessage').focus(), 50);
+        }
+        function closeFeedback() {
+            document.getElementById('feedbackOverlay').style.display = 'none';
+            setBackgroundInert(false);
+            if (fbReturnFocus?.focus) fbReturnFocus.focus();
+        }
+        async function sendFeedback(e) {
+            e.preventDefault();
+            const message = document.getElementById('fbMessage').value.trim();
+            const err = document.getElementById('fbError');
+            const send = document.getElementById('fbSend');
+            if (message.length < 5) { err.textContent = 'Please write a little more.'; err.hidden = false; return; }
+            const withContext = document.getElementById('fbContext').checked && activeLayers.length > 0;
+            const context = [
+                withContext ? `Playing: "${npDescription}" — ${activeLayers.map(l => l.config.query).join(', ')}` : '',
+                `${currentView()} view, ${innerWidth}px wide${matchMedia('(display-mode: standalone)').matches ? ', installed app' : ''}`
+            ].filter(Boolean).join(' | ');
+            send.disabled = true;
+            err.hidden = true;
+            try {
+                const res = await fetch(`${API_BASE_URL}/notes`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message, context,
+                        contact: document.getElementById('fbContact').value,
+                        website: document.getElementById('fbWebsite').value,
+                        elapsed: Date.now() - fbOpenedAt
+                    })
+                });
+                if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
+                document.getElementById('fbMessage').value = '';
+                closeFeedback();
+                showStatus('Thanks, message sent', 'success');
+            } catch (error) {
+                err.textContent = `Couldn't send: ${error.message}`;
+                err.hidden = false;
+                send.disabled = false;
+            }
+        }
+
+        let libFilter = '';
+        let pendingDelete = null, pendingDeleteTimer = null;
         function renderSavedScenes() {
             const container = document.getElementById('savedSceneList');
-            const scenes = loadSavedScenes();
+            const all = loadSavedScenes();
+            const refocus = document.activeElement?.dataset?.focus;
 
             renderSharedBanner();
+            document.getElementById('libTools').hidden = all.length < 6;
+            const q = libFilter.trim().toLowerCase();
+            const scenes = q ? all.filter(sc => `${sc.name} ${sc.description || ''} ${sc.layers.map(l => l.query).join(' ')}`.toLowerCase().includes(q)) : all;
 
+            if (all.length === 0) {
+                container.innerHTML = '<div class="lib-empty">No saved scenes yet.<br>Save one from the now-playing screen and it will show up here.</div>';
+                return;
+            }
             if (scenes.length === 0) {
-                container.innerHTML = '<div class="no-saved-scenes">No saved scenes yet</div>';
+                container.innerHTML = '<div class="lib-empty">Nothing matches that.</div>';
                 return;
             }
 
-            container.innerHTML = scenes.map(scene => {
-                const layerCount = scene.layers.length;
+            const count = q ? `${scenes.length} of ${all.length} scenes` : `${all.length} saved scene${all.length === 1 ? '' : 's'}`;
+            container.innerHTML = `<div class="lib-count">${count}</div>` + scenes.map(scene => {
                 const date = new Date(scene.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
                 const open = savedOpen.has(scene.id);
+                const desc = scene.description && scene.description.trim() !== scene.name.trim() ? scene.description : '';
+                const n = scene.layers.length;
+                const confirming = pendingDelete === scene.id;
                 return `
-                    <div class="saved-scene-item${open ? ' expanded' : ''}">
-                        <div class="saved-row">
-                            <button class="saved-main" onclick="toggleSavedDetail(${scene.id})" aria-expanded="${open}" aria-controls="saved-detail-${scene.id}">
-                                <span class="strip-chev" aria-hidden="true">▸</span>
-                                <span class="saved-scene-name">${esc(scene.name)}</span>
-                            </button>
-                            <span class="saved-scene-meta">${layerCount}L · ${date}</span>
-                            <button class="scene-action-btn" onclick="playSavedScene(${scene.id})" aria-label="Play ${esc(scene.name)}">▶ Play</button>
-                            <button class="scene-action-btn delete" onclick="deleteSavedScene(${scene.id})" aria-label="Delete ${esc(scene.name)}">✕</button>
+                    <article class="lib-card${open ? ' expanded' : ''}">
+                        <button class="lib-head" data-focus="head-${scene.id}" onclick="toggleSavedDetail(${scene.id})" aria-expanded="${open}" aria-controls="saved-detail-${scene.id}">
+                            <span class="lib-name"><span class="strip-chev" aria-hidden="true">▸</span><span>${esc(scene.name)}</span></span>
+                            ${desc ? `<span class="lib-desc">${esc(desc)}</span>` : ''}
+                            <span class="lib-meta">${n} layer${n === 1 ? '' : 's'} · ${date}</span>
+                        </button>
+                        <div class="lib-detail" id="saved-detail-${scene.id}"${open ? '' : ' hidden'}>
+                            <div class="lib-chips">${scene.layers.map(l => `<span class="lib-chip ${esc(l.type)}">${esc(l.query)}</span>`).join('')}</div>
                         </div>
-                        <div class="saved-detail" id="saved-detail-${scene.id}"${open ? '' : ' hidden'}>
-                            <div class="detail-row"><span class="detail-label">Prompt</span>${esc(scene.description || scene.name)}</div>
-                            <div class="detail-row"><span class="detail-label">Layers</span>${scene.layers.map(l => esc(l.query)).join(' · ')}</div>
+                        <div class="lib-actions">
+                            <button class="lib-play" onclick="playSavedScene(${scene.id})" aria-label="Play ${esc(scene.name)}">▶ Play</button>
+                            <button onclick="shareSavedScene(${scene.id}, this)" aria-label="Copy share link for ${esc(scene.name)}">🔗 Share</button>
+                            <button class="lib-del${confirming ? ' confirm' : ''}" data-focus="del-${scene.id}" onclick="deleteSavedScene(${scene.id})"
+                                aria-label="${confirming ? 'Confirm delete ' : 'Delete '}${esc(scene.name)}">${confirming ? 'Delete?' : '🗑'}</button>
                         </div>
-                    </div>
+                    </article>
                 `;
             }).join('');
+            if (refocus) container.querySelector(`[data-focus="${refocus}"]`)?.focus();
         }
 
         // Which library rows are expanded (kept across re-renders)
@@ -3213,6 +3453,30 @@
         function toggleSavedDetail(id) {
             if (savedOpen.has(id)) savedOpen.delete(id); else savedOpen.add(id);
             renderSavedScenes();
+        }
+
+        async function shareSavedScene(id, btn) {
+            const scene = loadSavedScenes().find(s => s.id === id);
+            if (!scene || btn.dataset.busy) return;
+            btn.dataset.busy = '1';
+            const label = btn.textContent;
+            btn.textContent = '…';
+            const urlPromise = createShareHash(scene.description || scene.name, scene.layers)
+                .then(hash => location.origin + location.pathname + hash);
+            try {
+                if (window.ClipboardItem && navigator.clipboard.write) {
+                    await navigator.clipboard.write([new ClipboardItem({ 'text/plain': urlPromise.then(u => new Blob([u], { type: 'text/plain' })) })]);
+                } else {
+                    await navigator.clipboard.writeText(await urlPromise);
+                }
+                btn.textContent = '✓ Copied';
+                if (navigator.vibrate) navigator.vibrate(30);
+                showStatus('Link copied to clipboard', 'success');
+            } catch (e) {
+                btn.textContent = label;
+                window.prompt('Copy this link to share the scene:', await urlPromise);
+            }
+            setTimeout(() => { btn.textContent = label; delete btn.dataset.busy; }, 1800);
         }
 
         // ── Sharing (#s=… URL hash) ──────────────────────────────────

@@ -54,6 +54,17 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS idx_usage_sound ON sound_usage(sound_id);
     CREATE INDEX IF NOT EXISTS idx_usage_timestamp ON sound_usage(timestamp);
 
+    CREATE TABLE IF NOT EXISTS feedback_notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        message TEXT NOT NULL,
+        contact TEXT,
+        context TEXT,
+        user_agent TEXT,
+        client_ip TEXT,
+        read INTEGER DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS shared_scenes (
         id TEXT PRIMARY KEY,
         data TEXT NOT NULL,
@@ -160,6 +171,10 @@ const statements = {
 
     // Check if a sound has been upvoted N+ times globally.
     // Used to badge community favourites.
+    insertNote: db.prepare(`INSERT INTO feedback_notes (message, contact, context, user_agent, client_ip) VALUES (?, ?, ?, ?, ?)`),
+    countNotesByIp: db.prepare(`SELECT COUNT(*) as count FROM feedback_notes WHERE client_ip = ? AND created_at > datetime('now', ?)`),
+    countNotesToday: db.prepare(`SELECT COUNT(*) as count FROM feedback_notes WHERE created_at > datetime('now', '-1 day')`),
+    hasNote: db.prepare(`SELECT 1 FROM feedback_notes WHERE client_ip = ? AND message = ? LIMIT 1`),
     getSharedScene: db.prepare(`SELECT data FROM shared_scenes WHERE id = ?`),
     insertSharedScene: db.prepare(`INSERT INTO shared_scenes (id, data, client_ip) VALUES (?, ?, ?)`),
     countRecentShares: db.prepare(`
@@ -196,6 +211,17 @@ module.exports = {
             // otherwise a prefix collision: try a longer id
         }
         throw new Error('Could not allocate scene id');
+    },
+
+    // Store a feedback note, or say why not. Limits: 3/hour and 10/day per IP, 100/day overall,
+    // and an identical repeat from the same IP is treated as already received.
+    saveNote({ message, contact, context, userAgent }, clientIp) {
+        if (statements.hasNote.get(clientIp, message)) return { duplicate: true };
+        if (statements.countNotesByIp.get(clientIp, '-1 hour').count >= 3) return { rateLimited: true };
+        if (statements.countNotesByIp.get(clientIp, '-1 day').count >= 10) return { rateLimited: true };
+        if (statements.countNotesToday.get().count >= 100) return { rateLimited: true };
+        statements.insertNote.run(message, contact || null, context || null, userAgent || null, clientIp);
+        return { ok: true };
     },
 
     getSharedScene(id) {
