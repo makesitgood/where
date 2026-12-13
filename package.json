@@ -1,7 +1,7 @@
 {
-  "name": "ambient-scene-mixer-backend",
+  "name": "where",
   "version": "1.0.0",
-  "description": "Backend API server for Ambient Scene Mixer - proxies Freesound API requests",
+  "description": "Where? - describe a place, get a layered ambient soundscape (Freesound + a local LLM)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -20,7 +20,7 @@
     "audio",
     "api"
   ],
-  "author": "",
+  "author": "makesitgood",
   "license": "MIT",
   "dependencies": {
     "better-sqlite3": "^13.0.3",

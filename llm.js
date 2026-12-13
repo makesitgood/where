@@ -1,20 +1,21 @@
 // llm.js
 // Single place that talks to Ollama. Every call uses the same model and options
-// (we don't send num_ctx: changing it between calls makes Ollama reload the model)
+// (including num_ctx: changing it between calls makes Ollama reload the model)
 // and a JSON schema so the reply is always valid JSON in the shape we expect.
 //
 // Env overrides:
 //   OLLAMA_URL    default http://localhost:11434
-//   OLLAMA_MODEL  default qwen4-3060:latest
+//   OLLAMA_MODEL  default qwen4:35b-a3b (any model with a large context window and JSON-schema output)
 //   OLLAMA_THINK  false (default) | low | medium | high   — thinking made this task ~5x slower
-//   OLLAMA_NUM_CTX unset by default: the model's own Modelfile value is used (100k for qwen4-3060)
+//   OLLAMA_NUM_CTX default 32768. The system prompt is ~16k tokens, so Ollama's stock context is too small.
+//                  Set to 0 to send nothing and use the model's own Modelfile value instead.
 //   OLLAMA_KEEP_ALIVE default 24h, so the model and its cached prompt prefix stay loaded
 
 const fetch = require('node-fetch');
 
 const OLLAMA_URL = process.env.OLLAMA_URL || 'http://localhost:11434';
-const MODEL = process.env.OLLAMA_MODEL || 'qwen4-3060:latest';
-const NUM_CTX = process.env.OLLAMA_NUM_CTX ? parseInt(process.env.OLLAMA_NUM_CTX, 10) : null;
+const MODEL = process.env.OLLAMA_MODEL || 'qwen4:35b-a3b';
+const NUM_CTX = parseInt(process.env.OLLAMA_NUM_CTX ?? '32768', 10) || null;
 const KEEP_ALIVE = process.env.OLLAMA_KEEP_ALIVE || '24h';
 const THINK = (process.env.OLLAMA_THINK || 'false') === 'false' ? false : process.env.OLLAMA_THINK;
 

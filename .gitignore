@@ -2,10 +2,12 @@ node_modules/
 .env
 .DS_Store
 *.log
-npm-debug.log*
-.venv/
-stage1/output/
-stage1/models/
-__pycache__/
+
+# Local runtime data
 data/
+logs/
 backups/
+
+# Your deployment (see config.example.js)
+config.js
+deploy.sh

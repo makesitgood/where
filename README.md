@@ -1,174 +1,45 @@
-# Ambient Scene Mixer
+# Where?
 
-A web-based ambient sound generator that creates layered soundscapes from natural language descriptions. Uses Freesound.org's vast library to build immersive audio environments.
+Describe a place, get an ambient soundscape. "A rainy city evening with distant thunder" becomes a handful of layered sounds (steady beds, mid-level textures, occasional one-shot events) pulled from [Freesound](https://freesound.org) and mixed live in your browser. A local LLM plans the layers; you can then lock, swap, rate and mix them.
 
-# TODO
+## How it fits together
 
-- [x] Better tuning mechanism (change frequency, play sounds individually out of loop)
-- [x] Better feedback mechanism (this sound is good or bad for this prompt)
-- [ ] Save your own presets from prompt
-    - [ ] Save existing sounds or regenerate each time?
-- [x] Try harder
-- [ ] Use tuning feedback
-- [ ] replace better-sqlite with sqlite3 for ease of ... everything
+Three pieces, which you can host wherever you like:
 
-## Architecture
+| Piece | What it is | Needs |
+|-------|-----------|-------|
+| **Static page** | `index.html` (+ your `config.js`). Plain HTML/JS, Web Audio, no build step. | Any static host |
+| **Server** | `server.js`, a small Node/Express API. Plans scenes with the LLM, searches Freesound, stores feedback in SQLite. | Node, a [Freesound API key](https://freesound.org/apiv2/apply) |
+| **LLM** | [Ollama](https://ollama.com), called by the server. | A model with a large context window (see below) |
 
-- **Frontend**: Static HTML/CSS/JS (hosted on S3)
-- **Backend**: Node.js/Express server (runs locally, proxies Freesound API)
+## Run it
 
-## Setup
-
-### 1. Get a Freesound API Key
-
-1. Go to https://freesound.org/apiv2/apply
-2. Create an account (free)
-3. Request API credentials
-4. You'll receive an API key (looks like a long string of characters)
-
-### 2. Backend Setup
+**Server**
 
 ```bash
-# Install dependencies
-npm install
-
-# Create .env file from template
-cp .env.example .env
-
-# Edit .env and add your Freesound API key
-# FREESOUND_API_KEY=your_actual_key_here
-
-# Start the server
-npm start
-
-# Or use nodemon for development (auto-restart on changes)
-npm run dev
+pnpm install        # or npm install
+cp .env.example .env   # add FREESOUND_API_KEY, see the other options inside
+pnpm start
 ```
 
-The backend will run on `http://localhost:3001`
+**Page**: serve `index.html` from anywhere (`python3 -m http.server` is fine for trying it). To point it at a server that isn't `localhost:3001`, copy `config.example.js` to `config.js`, set `apiBaseUrl`, and host it next to `index.html`.
 
-### 3. Frontend Setup
+**Hosting it for real**: put the static files on any static host, run the server anywhere that can reach Ollama, and set `ALLOWED_ORIGINS` in the server's `.env` to the page's origin. If the page is HTTPS, the server has to be too (a reverse proxy or tunnel works).
 
-Simply open `index.html` in your browser. It will connect to your local backend.
+**Ollama**: point `OLLAMA_URL` at your instance and set `OLLAMA_MODEL`. The tag vocabulary goes into the system prompt (~16k tokens), so use a model that handles long context and JSON-schema output, and keep `OLLAMA_NUM_CTX` at 32768 or more. The default is `qwen4:35b-a3b`; smaller models may work but aren't tested. The first request after a restart is slow while the prompt is cached.
 
-**For local testing:**
-- Just open the HTML file directly in your browser
-- Or use any static file server: `python3 -m http.server 8000`
+## Tags
 
-## Deployment
+`freesound-tags.json` and `concept-mappings.json` are the vocabulary the LLM picks from, built from Freesound's tags. They're included and ready to use. To rebuild or extend them, see [TAG-COLLECTION-README.md](TAG-COLLECTION-README.md) (`pnpm run tags:*`).
 
-### Deploy Frontend to S3
+## Using it
 
-**Initial Setup:**
+Pick a preset or write a scene and hit Generate. Each layer has volume (and frequency, for events), 👍 to lock a sound so it survives regenerating, 👎 to blacklist it for that scene, and ♻️ to try another. Scenes can be saved in the browser. Layers drift and breathe over time (toggle **Evolve**), **Space** sets the reverb, and Space bar / `M` pause and mute.
 
-1. Create S3 bucket (e.g., `where.makesitgood.net`)
-2. Enable static website hosting in bucket Properties
-3. Set index document to `index.html`
-4. Make bucket public and add this bucket policy:
+## Sounds and credits
 
-```json
-{
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Sid": "PublicReadGetObject",
-            "Effect": "Allow",
-            "Principal": "*",
-            "Action": "s3:GetObject",
-            "Resource": "arn:aws:s3:::where.makesitgood.net/*"
-        }
-    ]
-}
-```
-
-5. Update DNS (CNAME record):
-   - Name: `where`
-   - Value: `where.makesitgood.net.s3-website-us-east-1.amazonaws.com`
-
-**Deploy Updates:**
-
-Edit the deploy script first to set your bucket name, then:
-
-```bash
-# Make script executable (first time only)
-chmod +x deploy.sh
-
-# Deploy
-./deploy.sh
-```
-
-The deploy script:
-- Uploads with `no-cache` headers to force browser refresh
-- Adds version metadata for tracking
-
-**Note:** Users may still need to hard refresh (Ctrl+Shift+R / Cmd+Shift+R) to see updates immediately.
-
-### Update API URL for Production
-
-If you deploy the backend to a cloud server:
-
-1. Edit `index.html` and change:
-   ```javascript
-   const API_BASE_URL = 'http://localhost:3001/api';
-   ```
-   to:
-   ```javascript
-   const API_BASE_URL = 'https://your-backend-domain.com/api';
-   ```
-
-2. Deploy backend to:
-   - Railway.app (easiest)
-   - Render.com
-   - Heroku
-   - DigitalOcean App Platform
-   - AWS EC2/Lambda
-
-### Add CloudFront (Later)
-
-For better performance and HTTPS, add CloudFront distribution pointing to your S3 bucket and update the deploy script to include cache invalidation.
-
-## Usage
-
-1. Start the backend server (`npm start`)
-2. Open `index.html` in your browser (or visit your S3 URL)
-3. Click a preset or write your own scene description
-4. Click "Generate Scene"
-5. Adjust individual layer volumes as desired
-
-### Example Scenes
-
-- "A cozy coffee shop on a rainy afternoon with jazz music"
-- "Summer night in the South with crickets and distant voices"
-- "Busy downtown intersection with traffic and sirens"
-- "Peaceful forest path with birds and a stream"
-- "Ocean beach with waves and seagulls"
-
-## How It Works
-
-The app creates three types of audio layers:
-
-1. **Bed layers** - Constant ambient loops (rain, traffic hum, crickets)
-2. **Mid layers** - Semi-regular sounds (conversation, wind, waves)
-3. **Event layers** - Occasional one-shots (door opening, car horn, thunder)
-
-Each layer is independently controllable and uses real sounds from Freesound.org.
-
-## Troubleshooting
-
-**"Search error: Failed to fetch"**
-- Make sure backend server is running (`npm start`)
-- Check that `.env` file exists with valid API key
-- Backend should be at `http://localhost:3001`
-
-**No sounds playing**
-- Check browser console for errors
-- Some browsers block audio until user interaction - click a button first
-- Try refreshing the page
-
-**Updates not showing on S3**
-- Use the deploy script which sets no-cache headers
-- Users may need to hard refresh (Ctrl+Shift+R)
+Every sound comes from Freesound and keeps its uploader's license (many are CC BY, some are non-commercial). The app credits each sound by name, uploader and license next to its layer and in a list under the layers. If you build on this, keep the credits, and check the licenses before using a mix commercially.
 
 ## License
 
-MIT - Free to use and modify
+[MIT](LICENSE)

@@ -25,11 +25,16 @@ const PORT = process.env.PORT || 3001;
     }
 })();
 
+// Origins allowed to call the API: localhost always, plus any in ALLOWED_ORIGINS
+// (comma-separated, e.g. https://where.example.com)
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
+    .split(',').map(o => o.trim().replace(/\/$/, '')).filter(Boolean);
+
 app.use(cors({
     origin: (origin, callback) => {
         const allowed = !origin
             || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
-            || origin === 'https://where.makesitgood.net';
+            || ALLOWED_ORIGINS.includes(origin);
         callback(allowed ? null : new Error('Not allowed by CORS'), allowed);
     },
     methods: ['GET', 'POST'],
@@ -151,7 +156,7 @@ async function searchLayer(layer, apiKey, clientIp, sceneQuery) {
     let narrowFallback = null; // a narrow-rung result, kept in case broader rungs find nothing
     for (const [i, rung] of rungs.entries()) {
         const filter = ['duration:[5 TO 300]', ...rung.tags.map(t => `tag:"${t}"`)].join(' ');
-        const url = `https://freesound.org/apiv2/search/text/?query=${encodeURIComponent(layer.query)}&filter=${encodeURIComponent(filter)}&fields=id,name,previews,duration,username&page_size=5&token=${apiKey}`;
+        const url = `https://freesound.org/apiv2/search/text/?query=${encodeURIComponent(layer.query)}&filter=${encodeURIComponent(filter)}&fields=id,name,previews,duration,username,license&page_size=5&token=${apiKey}`;
         const response = await fetch(url);
         if (!response.ok) continue;
 
@@ -182,7 +187,7 @@ function finishLayerSound(sound, layer, rungName, blacklist, clientIp) {
 // Helper: direct Freesound search (no LLM)
 async function simpleSearch(query, apiKey, res) {
     console.log(`\n🔍 Simple search: "${query}"`);
-    const freesoundUrl = `https://freesound.org/apiv2/search/text/?query=${encodeURIComponent(query)}&filter=duration:[5 TO 300]&fields=id,name,previews,duration,username&page_size=15&token=${apiKey}`;
+    const freesoundUrl = `https://freesound.org/apiv2/search/text/?query=${encodeURIComponent(query)}&filter=duration:[5 TO 300]&fields=id,name,previews,duration,username,license&page_size=15&token=${apiKey}`;
     const response = await fetch(freesoundUrl);
 
     if (!response.ok) {
@@ -275,7 +280,7 @@ app.get('/api/recycle', async (req, res) => {
 
         console.log(`\n♻️  Recycle: "${query}" (excluding ${allExcluded.size})`);
 
-        const freesoundUrl = `https://freesound.org/apiv2/search/text/?query=${encodeURIComponent(query)}&filter=duration:[5 TO 300]&fields=id,name,previews,duration,username&page_size=15&token=${apiKey}`;
+        const freesoundUrl = `https://freesound.org/apiv2/search/text/?query=${encodeURIComponent(query)}&filter=duration:[5 TO 300]&fields=id,name,previews,duration,username,license&page_size=15&token=${apiKey}`;
         const searchResponse = await fetch(freesoundUrl);
         if (!searchResponse.ok) return res.status(searchResponse.status).json({ error: 'Freesound error' });
 
@@ -332,7 +337,7 @@ app.post('/api/feedback', async (req, res) => {
 app.listen(PORT, () => {
     console.log(`
 ╔════════════════════════════════════════╗
-║  Ambient Scene Mixer - Backend Server  ║
+║         Where? - Backend Server        ║
 ╚════════════════════════════════════════╝
 
 Server:       http://localhost:${PORT}
