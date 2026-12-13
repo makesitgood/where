@@ -36,13 +36,28 @@ Output JSON only:`;
     }
     
     // Build maximal prompt (everything!)
-    buildMaximalPrompt(userDescription) {
+    // rejectedQueries: optional array of layer_query strings the user has downvoted
+    // on this scene — the LLM will be told to avoid these search angles.
+    buildMaximalPrompt(userDescription, rejectedQueries = []) {
         // Get top 500 tags - more focused list
         const topTags = Object.entries(this.tagData.tags)
             .sort((a, b) => b[1].count - a[1].count)
             .slice(0, 500)
             .map(([tag]) => tag)
             .join(', ');
+
+        // Build the rejection section only when we have data to work with.
+        // Keeping this out of the prompt entirely when empty avoids confusing the LLM.
+        const rejectionSection = rejectedQueries.length > 0 ? `
+# PREVIOUS ATTEMPTS — DO NOT REPEAT
+The following search queries were already tried for this scene and rejected by the user.
+You MUST use completely different search angles for any layer that would naturally use these terms:
+
+${rejectedQueries.map(q => `- "${q}"`).join('\n')}
+
+Find alternative approaches. For example, if "rain steady" was rejected, try "rainfall ambient"
+or "precipitation loop" or rethink whether that layer is even the right fit for this scene.
+` : '';
         
         return `You are a sound designer creating layered ambient scenes for Freesound.org.
 
@@ -61,7 +76,7 @@ Generate 4-6 sound layers that create the scene: "${userDescription}"
 4. Use ONLY tags from the list below
 5. DO NOT combine multiple concepts in one query (bad: "paris cafe rain", good: "rain steady" + "cafe ambience")
 6. Events should have intervals between 10-90 seconds
-
+${rejectionSection}
 # AVAILABLE TAGS
 ${topTags}
 

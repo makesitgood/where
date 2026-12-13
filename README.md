@@ -8,7 +8,7 @@ A web-based ambient sound generator that creates layered soundscapes from natura
 - [x] Better feedback mechanism (this sound is good or bad for this prompt)
 - [ ] Save your own presets from prompt
     - [ ] Save existing sounds or regenerate each time?
-- [ ] Try harder
+- [x] Try harder
 - [ ] Use tuning feedback
 - [ ] replace better-sqlite with sqlite3 for ease of ... everything
 

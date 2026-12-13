@@ -144,7 +144,7 @@
             margin-top: 1.5rem;
         }
         
-        button {
+        .button-group button {
             flex: 1;
             background: var(--accent);
             color: white;
@@ -160,7 +160,7 @@
             overflow: hidden;
         }
         
-        button::before {
+        .button-group button::before {
             content: '';
             position: absolute;
             top: 50%;
@@ -173,7 +173,7 @@
             transition: width 0.6s, height 0.6s;
         }
         
-        button:hover::before {
+        .button-group button:hover::before {
             width: 300px;
             height: 300px;
         }
@@ -387,6 +387,114 @@
             font-size: 1.2rem;
             padding: 0.4rem 0.8rem;
         }
+
+        .recycle-btn {
+            font-size: 1.1rem;
+            padding: 0.4rem 0.8rem;
+        }
+
+        .recycle-btn.spinning {
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .generating-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem 1rem;
+            gap: 1.25rem;
+            text-align: center;
+        }
+
+        .generating-spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+
+        .generating-phase {
+            font-size: 1.15rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.02em;
+        }
+
+        .generating-hint {
+            font-size: 0.85rem;
+            font-family: 'Source Code Pro', monospace;
+            color: var(--text-dim);
+        }
+
+        .layer.pending {
+            opacity: 0.6;
+        }
+
+        .layer-pending-bar {
+            height: 3px;
+            background: var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 0.75rem;
+        }
+
+        .pending-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            border-radius: 2px;
+            transition: width 0.1s ease-out;
+        }
+
+        .layer.activated {
+            animation: layerActivate 0.4s ease-out;
+        }
+
+        @keyframes layerActivate {
+            0%   { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(99,102,241,0.25); }
+            100% { border-color: var(--border); box-shadow: none; }
+        }
+
+        .layer.locked {
+            border-color: var(--success);
+            box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.2);
+        }
+
+        .lock-badge {
+            font-size: 0.75rem;
+            color: var(--success);
+            font-family: 'Source Code Pro', monospace;
+            letter-spacing: 0.05em;
+            opacity: 0.85;
+        }
+
+        .upvote-badge {
+            font-size: 0.75rem;
+            font-family: 'Source Code Pro', monospace;
+            letter-spacing: 0.05em;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            opacity: 0.9;
+        }
+
+        .upvote-badge.personal {
+            color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .upvote-badge.community {
+            color: var(--warning);
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
         
         .volume-label {
             font-family: 'Source Code Pro', monospace;
@@ -474,6 +582,157 @@
         .api-key-section a:hover {
             text-decoration: underline;
         }
+
+        /* ── Saved Scenes ── */
+        .saved-scenes-section {
+            margin-top: 1.5rem;
+        }
+
+        .saved-scenes-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .saved-scenes-title {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+            letter-spacing: 0.04em;
+        }
+
+        .save-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 0.4rem 0.9rem;
+            font-size: 0.95rem;
+            border-radius: 6px;
+            flex: none;
+        }
+
+        .save-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            color: var(--text-primary);
+            background: transparent;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .save-btn:disabled {
+            opacity: 0.35;
+            background: transparent;
+        }
+
+        .saved-scene-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .saved-scene-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            transition: border-color 0.2s ease;
+        }
+
+        .saved-scene-item:hover {
+            border-color: var(--accent);
+        }
+
+        .saved-scene-name {
+            flex: 1;
+            font-size: 1.05rem;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .saved-scene-meta {
+            font-family: 'Source Code Pro', monospace;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            white-space: nowrap;
+        }
+
+        .scene-action-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            padding: 0.3rem 0.7rem;
+            font-size: 0.9rem;
+            cursor: pointer;
+            flex: none;
+            transition: all 0.2s ease;
+        }
+
+        .scene-action-btn:hover {
+            border-color: var(--accent);
+            color: var(--text-primary);
+        }
+
+        .scene-action-btn.delete:hover {
+            border-color: var(--warning);
+            color: var(--warning);
+        }
+
+        .no-saved-scenes {
+            text-align: center;
+            color: var(--text-dim);
+            font-style: italic;
+            font-size: 0.95rem;
+            padding: 0.75rem 0;
+        }
+
+        /* ── Name prompt overlay ── */
+        .name-prompt-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            animation: fadeIn 0.15s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+
+        .name-prompt-box {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            width: 380px;
+            max-width: 90vw;
+        }
+
+        .name-prompt-box h3 {
+            font-size: 1.5rem;
+            font-weight: 400;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .name-prompt-box input {
+            margin-bottom: 1rem;
+        }
+
+        .name-prompt-buttons {
+            display: flex;
+            gap: 0.75rem;
+        }
     </style>
 </head>
 <body>
@@ -517,9 +776,30 @@
                     <button id="generateBtn" onclick="generateScene()">Generate Scene</button>
                     <button class="secondary" id="stopBtn" onclick="stopScene()" disabled>Stop</button>
                 </div>
+
+                <div class="saved-scenes-section">
+                    <div class="saved-scenes-header">
+                        <span class="saved-scenes-title">Saved Scenes</span>
+                        <button class="save-btn" id="saveBtn" onclick="promptSaveScene()" disabled>+ Save current</button>
+                    </div>
+                    <div id="savedSceneList" class="saved-scene-list"></div>
+                </div>
                 
                 <div id="status" class="status"></div>
             </div>
+
+        <!-- Name prompt overlay (hidden by default) -->
+        <div id="namePromptOverlay" class="name-prompt-overlay" style="display:none;" onclick="handleOverlayClick(event)">
+            <div class="name-prompt-box">
+                <h3>Name this scene</h3>
+                <input type="text" id="sceneNameInput" placeholder="e.g. Rainy Tokyo night" maxlength="60"
+                    onkeydown="if(event.key==='Enter') confirmSaveScene(); if(event.key==='Escape') cancelSaveScene();">
+                <div class="name-prompt-buttons">
+                    <button onclick="confirmSaveScene()">Save</button>
+                    <button class="secondary" onclick="cancelSaveScene()">Cancel</button>
+                </div>
+            </div>
+        </div>
             
             <div class="panel">
                 <h2 class="panel-title">Active Layers</h2>
@@ -539,6 +819,7 @@
         // Audio context and layer management
         let audioContext = null;
         let activeLayers = [];
+        let lastGeneratedDescription = null;
         let masterGain = null;
         
         // Event sound configuration constants
@@ -694,6 +975,7 @@
         };
         
         let currentPreset = null;
+        let generationId = 0;
         
         function loadPreset(presetName) {
             console.log('Loading preset:', presetName);
@@ -708,6 +990,16 @@
             }
         }
         
+        function showGeneratingState(phase) {
+            document.getElementById('layers').innerHTML = `
+                <div class="generating-state">
+                    <div class="generating-spinner"></div>
+                    <div class="generating-phase">${phase}</div>
+                    <div class="generating-hint">Click Cancel to stop</div>
+                </div>
+            `;
+        }
+
         function showStatus(message, type = 'info') {
             const status = document.getElementById('status');
             status.textContent = message;
@@ -746,17 +1038,36 @@
             }
         }
         
-        async function loadSound(url) {
+        async function loadSound(url, onProgress) {
             try {
-                console.log('Loading sound from:', url);
                 const response = await fetch(url);
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const contentLength = response.headers.get('content-length');
+
+                if (!onProgress || !contentLength || !response.body) {
+                    const arrayBuffer = await response.arrayBuffer();
+                    return await audioContext.decodeAudioData(arrayBuffer);
                 }
-                const arrayBuffer = await response.arrayBuffer();
-                const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
-                console.log('Sound loaded successfully, duration:', audioBuffer.duration);
-                return audioBuffer;
+
+                const total = parseInt(contentLength, 10);
+                let received = 0;
+                const chunks = [];
+                const reader = response.body.getReader();
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    chunks.push(value);
+                    received += value.length;
+                    onProgress(received / total);
+                }
+
+                const combined = new Uint8Array(received);
+                let offset = 0;
+                for (const chunk of chunks) { combined.set(chunk, offset); offset += chunk.length; }
+
+                return await audioContext.decodeAudioData(combined.buffer);
             } catch (error) {
                 console.error('Error loading sound from', url, ':', error);
                 return null;
@@ -771,7 +1082,11 @@
                 source: null,
                 gainNode: null,
                 isPlaying: false,
-                eventTimeout: null
+                eventTimeout: null,
+                killTimeout: null,          // tracks the max-duration auto-stop timer
+                currentEventSource: null,   // the currently playing event source node
+                locked: false,              // true after upvote — survives regenerate
+                seenSoundIds: new Set()     // sound IDs served to this layer this session
             };
             
             return layer;
@@ -784,13 +1099,13 @@
             layer.gainNode.connect(masterGain);
             layer.gainNode.gain.value = layer.config.volume;
             
+            layer.isPlaying = true;
+
             if (layer.config.type === 'event') {
                 playEventLayer(layer);
             } else {
                 playLoopLayer(layer);
             }
-            
-            layer.isPlaying = true;
         }
         
         function playLoopLayer(layer) {
@@ -833,29 +1148,25 @@
                 layer.currentEventSource = source;
                 
                 // Set up auto-stop with fade at max duration
-                const killTimeout = setTimeout(() => {
-                    if (layer.currentEventSource === source) {
-                        // Fade out
-                        const fadeOutDuration = EVENT_FADE_OUT_TIME / 1000;
-                        layer.gainNode.gain.linearRampToValueAtTime(
-                            0,
-                            audioContext.currentTime + fadeOutDuration
-                        );
-                        
-                        // Stop after fade
-                        setTimeout(() => {
-                            source.stop();
-                            layer.currentEventSource = null;
-                            layer.gainNode.gain.value = layer.config.volume;
-                        }, EVENT_FADE_OUT_TIME);
-                    }
+                layer.killTimeout = setTimeout(() => {
+                    if (!layer.isPlaying || layer.currentEventSource !== source) return;
+                    if (!layer.gainNode) return;
+
+                    const fadeOutDuration = EVENT_FADE_OUT_TIME / 1000;
+                    layer.gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + fadeOutDuration);
+
+                    setTimeout(() => {
+                        try { source.stop(); } catch(e) {}
+                        if (layer.currentEventSource === source) layer.currentEventSource = null;
+                        if (layer.gainNode) layer.gainNode.gain.value = layer.config.volume;
+                    }, EVENT_FADE_OUT_TIME);
                 }, EVENT_MAX_DURATION);
-                
+
                 // Clear reference when sound ends naturally
                 source.onended = () => {
                     if (layer.currentEventSource === source) {
                         layer.currentEventSource = null;
-                        layer.gainNode.gain.value = layer.config.volume;
+                        if (layer.gainNode) layer.gainNode.gain.value = layer.config.volume;
                     }
                 };
                 
@@ -873,24 +1184,30 @@
         
         function stopLayer(layer) {
             if (!layer.isPlaying) return;
-            
-            if (layer.source) {
-                layer.source.stop();
-                layer.source.disconnect();
-                layer.source = null;
+
+            layer.isPlaying = false;
+
+            if (layer.killTimeout) {
+                clearTimeout(layer.killTimeout);
+                layer.killTimeout = null;
             }
-            
             if (layer.eventTimeout) {
                 clearTimeout(layer.eventTimeout);
                 layer.eventTimeout = null;
             }
-            
+            if (layer.currentEventSource) {
+                try { layer.currentEventSource.stop(); } catch(e) {}
+                layer.currentEventSource = null;
+            }
+            if (layer.source) {
+                try { layer.source.stop(); } catch(e) {}
+                layer.source.disconnect();
+                layer.source = null;
+            }
             if (layer.gainNode) {
                 layer.gainNode.disconnect();
                 layer.gainNode = null;
             }
-            
-            layer.isPlaying = false;
         }
         
         function updateLayerVolume(layerId, volume) {
@@ -948,6 +1265,12 @@
                 console.warn('No sound info available for layer');
                 return;
             }
+
+            // Upvote: lock the layer immediately in UI, no need to wait for server
+            if (rating === 'up') {
+                layer.locked = true;
+                renderLayers();
+            }
             
             try {
                 const response = await fetch(`${API_BASE_URL}/feedback`, {
@@ -967,24 +1290,152 @@
                 });
                 
                 if (response.ok) {
-                    // Visual feedback - disable the button that was clicked
-                    if (event && event.target) {
-                        event.target.style.opacity = '0.5';
-                        event.target.disabled = true;
-                    }
-                    showStatus(`Feedback recorded: ${rating === 'up' ? '👍' : '👎'}`, 'success');
+                    showStatus(`Feedback recorded: ${rating === 'up' ? '🔒 Layer locked' : '👎'}`, 'success');
                 } else {
                     showStatus('Failed to record feedback', 'error');
+                    // Revert lock on failure
+                    if (rating === 'up') {
+                        layer.locked = false;
+                        renderLayers();
+                    }
                 }
             } catch (error) {
                 console.error('Feedback error:', error);
                 showStatus('Failed to record feedback', 'error');
+                if (rating === 'up') {
+                    layer.locked = false;
+                    renderLayers();
+                }
+            }
+        }
+
+        async function recycleLayer(layerId) {
+            const layer = activeLayers.find(l => l.id === layerId);
+            if (!layer || layer.locked) return;
+
+            const sceneQuery = document.getElementById('sceneDescription').value.trim();
+
+            // All sound IDs seen by this layer this session
+            const excludeIds = [...layer.seenSoundIds].join(',');
+
+            // Visual: spin the recycle button
+            const btn = document.querySelector(`[data-layer-id="${layerId}"] .recycle-btn`);
+            if (btn) { btn.classList.add('spinning'); btn.disabled = true; }
+
+            try {
+                const url = `${API_BASE_URL}/recycle?query=${encodeURIComponent(layer.config.query)}&scene_query=${encodeURIComponent(sceneQuery)}&exclude_ids=${encodeURIComponent(excludeIds)}`;
+                const response = await fetch(url);
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    showStatus(err.error || 'No fresh sounds found', 'error');
+                    return;
+                }
+
+                const { sound } = await response.json();
+
+                // Load the new audio
+                initAudioContext();
+                const audioBuffer = await loadSound(sound.previews['preview-hq-mp3']);
+                if (!audioBuffer) {
+                    showStatus('Failed to load replacement sound', 'error');
+                    return;
+                }
+
+                // Stop the old audio, swap in new buffer, restart
+                const wasPlaying = layer.isPlaying;
+                stopLayer(layer);
+
+                layer.audioBuffer = audioBuffer;
+                layer.soundInfo  = { id: sound.id, name: sound.name };
+                layer.previewUrl = sound.previews['preview-hq-mp3'];
+                layer.duration   = sound.duration || 0;
+                layer.upvotes    = sound._upvotes || { personal: false, communityCount: 0 };
+                layer.seenSoundIds.add(sound.id);
+
+                if (wasPlaying) playLayer(layer);
+
+                renderLayers();
+                showStatus(`Replaced with: ${sound.name}`, 'success');
+
+            } catch (error) {
+                console.error('Recycle error:', error);
+                showStatus(`Recycle failed: ${error.message}`, 'error');
+            } finally {
+                if (btn) { btn.classList.remove('spinning'); btn.disabled = false; }
             }
         }
         
+        function renderLayerHTML(layer, extraClass = '') {
+            return `
+                <div class="layer${layer.locked ? ' locked' : ''}${extraClass ? ' ' + extraClass : ''}" data-layer-id="${layer.id}">
+                    <div class="layer-header">
+                        <span class="layer-name">${layer.config.query}</span>
+                        <div style="display:flex;align-items:center;gap:0.5rem;">
+                            ${layer.locked ? '<span class="lock-badge">🔒 locked</span>' : ''}
+                            ${!layer.locked && layer.upvotes?.personal ? '<span class="upvote-badge personal">★ you liked this</span>' : ''}
+                            ${!layer.locked && !layer.upvotes?.personal && layer.upvotes?.communityCount >= 3 ? `<span class="upvote-badge community">♥ ${layer.upvotes.communityCount} liked</span>` : ''}
+                            <span class="layer-type">${layer.config.type}</span>
+                        </div>
+                    </div>
+                    <div class="layer-controls">
+                        <div class="control-row">
+                            <label>Volume</label>
+                            <input
+                                type="range"
+                                class="layer-slider"
+                                min="0"
+                                max="1"
+                                step="0.01"
+                                value="${layer.config.volume}"
+                                oninput="updateLayerVolume('${layer.id}', parseFloat(this.value)); this.nextElementSibling.textContent = Math.round(this.value * 100) + '%'"
+                            >
+                            <span class="control-value">${Math.round(layer.config.volume * 100)}%</span>
+                        </div>
+                        ${layer.config.type === 'event' ? `
+                        <div class="control-row">
+                            <label>Frequency</label>
+                            <input
+                                type="range"
+                                class="layer-slider"
+                                min="5000"
+                                max="120000"
+                                step="1000"
+                                value="${layer.config.interval ? layer.config.interval[0] : 30000}"
+                                oninput="updateLayerFrequency('${layer.id}', parseInt(this.value)); this.nextElementSibling.textContent = Math.round(this.value / 1000) + 's'"
+                            >
+                            <span class="control-value">${Math.round((layer.config.interval ? layer.config.interval[0] : 30000) / 1000)}s</span>
+                        </div>
+                        ` : ''}
+                        <div class="control-row">
+                            <button class="control-btn play-btn" onclick="previewLayer('${layer.id}')">▶ Play</button>
+                            <button
+                                class="control-btn thumb-btn"
+                                onclick="rateLayer('${layer.id}', 'up', event)"
+                                title="${layer.locked ? 'Already locked' : 'Lock this sound'}"
+                                ${layer.locked ? 'disabled' : ''}
+                            >${layer.locked ? '🔒' : '👍'}</button>
+                            <button
+                                class="control-btn thumb-btn"
+                                onclick="rateLayer('${layer.id}', 'down', event)"
+                                title="Bad sound"
+                                ${layer.locked ? 'disabled' : ''}
+                            >👎</button>
+                            <button
+                                class="control-btn recycle-btn"
+                                onclick="recycleLayer('${layer.id}')"
+                                title="${layer.locked ? 'Unlock to replace' : 'Try a different sound'}"
+                                ${layer.locked ? 'disabled' : ''}
+                            >♻️</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
         function renderLayers() {
             const container = document.getElementById('layers');
-            
+
             if (activeLayers.length === 0) {
                 container.innerHTML = `
                     <div style="text-align: center; color: var(--text-dim); padding: 3rem 0; font-style: italic;">
@@ -993,196 +1444,175 @@
                 `;
                 return;
             }
-            
-            container.innerHTML = activeLayers.map(layer => `
-                <div class="layer" data-layer-id="${layer.id}">
-                    <div class="layer-header">
-                        <span class="layer-name">${layer.config.query}</span>
-                        <span class="layer-type">${layer.config.type}</span>
+
+            container.innerHTML = activeLayers.map(l => renderLayerHTML(l)).join('');
+        }
+
+        // Render skeleton cards immediately after LLM responds, before audio loads
+        function renderPendingLayers(selectedSounds, lockedLayers) {
+            const container = document.getElementById('layers');
+            const lockedHTML = lockedLayers.map(l => renderLayerHTML(l)).join('');
+            const pendingHTML = selectedSounds.map((sound, index) => {
+                const cfg = sound._layer || {};
+                return `
+                    <div class="layer pending" data-pending-idx="${index}">
+                        <div class="layer-header">
+                            <span class="layer-name">${cfg.query || sound.name || '…'}</span>
+                            <span class="layer-type">${cfg.type || '…'}</span>
+                        </div>
+                        <div class="layer-pending-bar"><div class="pending-fill"></div></div>
                     </div>
-                    <div class="layer-controls">
-                        <div class="control-row">
-                            <label>Volume</label>
-                            <input 
-                                type="range" 
-                                class="layer-slider" 
-                                min="0" 
-                                max="1" 
-                                step="0.01" 
-                                value="${layer.config.volume}"
-                                onchange="updateLayerVolume('${layer.id}', parseFloat(this.value))"
-                            >
-                            <span class="control-value">${Math.round(layer.config.volume * 100)}%</span>
-                        </div>
-                        ${layer.config.type === 'event' ? `
-                        <div class="control-row">
-                            <label>Frequency</label>
-                            <input 
-                                type="range" 
-                                class="layer-slider" 
-                                min="5000" 
-                                max="120000" 
-                                step="1000" 
-                                value="${layer.config.interval ? layer.config.interval[0] : 30000}"
-                                onchange="updateLayerFrequency('${layer.id}', parseInt(this.value))"
-                            >
-                            <span class="control-value">${Math.round((layer.config.interval ? layer.config.interval[0] : 30000) / 1000)}s</span>
-                        </div>
-                        ` : ''}
-                        <div class="control-row">
-                            <button class="control-btn play-btn" onclick="previewLayer('${layer.id}')">▶ Play</button>
-                            <button class="control-btn thumb-btn" onclick="rateLayer('${layer.id}', 'up', event)" title="Good sound">👍</button>
-                            <button class="control-btn thumb-btn" onclick="rateLayer('${layer.id}', 'down', event)" title="Bad sound">👎</button>
-                        </div>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
+            container.innerHTML = lockedHTML + pendingHTML;
+        }
+
+        // Replace a pending skeleton with a fully-loaded layer card
+        function activatePendingCard(index, layer) {
+            const pending = document.querySelector(`[data-pending-idx="${index}"]`);
+            if (!pending) return;
+            pending.outerHTML = renderLayerHTML(layer, 'activated');
         }
         
         async function generateScene() {
-            console.log('generateScene called');
             const description = document.getElementById('sceneDescription').value.trim();
-            
-            console.log('Description:', description);
-            
             if (!description) {
                 showStatus('Please describe a scene', 'error');
                 return;
             }
-            
-            // Stop any existing scene
-            stopScene();
-            
-            console.log('Initializing audio context...');
+
+            const myId = ++generationId;
+
+            // Keep locked layers alive when re-generating the same scene
+            const isRegenerate = description === lastGeneratedDescription;
+            const lockedLayers = isRegenerate ? activeLayers.filter(l => l.locked) : [];
+            activeLayers.filter(l => !lockedLayers.includes(l)).forEach(stopLayer);
+            activeLayers = [...lockedLayers];
+            renderLayers();
+
             initAudioContext();
-            
-            showStatus('Generating scene...', 'info');
             document.getElementById('generateBtn').disabled = true;
-            
+            document.getElementById('stopBtn').disabled = false;
+            document.getElementById('stopBtn').textContent = 'Cancel';
+            showGeneratingState('Generating layer plan…');
+
             try {
-                // Send description to backend - it will detect if it's a scene or simple query
-                console.log('Sending to backend:', description);
                 const results = await searchFreesound(description);
-                
+                if (generationId !== myId) return; // user hit cancel while LLM was running
+
                 if (!results || results.length === 0) {
                     showStatus('No sounds found. Try a different description.', 'error');
-                    document.getElementById('generateBtn').disabled = false;
                     return;
                 }
-                
-                console.log(`Received ${results.length} sounds from backend`);
-                
-                // Group sounds by their layer query
+
+                // Group by layer query, deduplicate, pick up to 2 per group with variation
                 const soundsByLayer = {};
                 results.forEach(sound => {
-                    const layerQuery = sound._layer?.query || 'default';
-                    if (!soundsByLayer[layerQuery]) {
-                        soundsByLayer[layerQuery] = [];
-                    }
-                    soundsByLayer[layerQuery].push(sound);
+                    const key = sound._layer?.query || 'default';
+                    (soundsByLayer[key] = soundsByLayer[key] || []).push(sound);
                 });
-                
-                console.log(`Grouped into ${Object.keys(soundsByLayer).length} unique layer types`);
-                
-                // Pick up to 2 DIFFERENT sounds from each layer group
+
                 const selectedSounds = [];
-                Object.entries(soundsByLayer).forEach(([layerQuery, sounds]) => {
-                    // Deduplicate by sound ID first
-                    const uniqueSounds = [];
-                    const seenIds = new Set();
-                    sounds.forEach(sound => {
-                        if (!seenIds.has(sound.id)) {
-                            seenIds.add(sound.id);
-                            uniqueSounds.push(sound);
-                        }
-                    });
-                    
-                    console.log(`  "${layerQuery}": ${sounds.length} results -> ${uniqueSounds.length} unique sounds`);
-                    
-                    // Shuffle and take up to 2
-                    const shuffled = uniqueSounds.sort(() => Math.random() - 0.5);
-                    const count = Math.min(2, shuffled.length);
-                    
-                    for (let i = 0; i < count; i++) {
-                        const sound = { ...shuffled[i] };
-                        // Clone the layer config and add variation
-                        sound._layer = { ...sound._layer };
-                        
+                Object.values(soundsByLayer).forEach(sounds => {
+                    const unique = [];
+                    const seen = new Set();
+                    sounds.forEach(s => { if (!seen.has(s.id)) { seen.add(s.id); unique.push(s); } });
+                    const shuffled = unique.sort(() => Math.random() - 0.5);
+                    for (let i = 0; i < Math.min(2, shuffled.length); i++) {
+                        const sound = { ...shuffled[i], _layer: { ...shuffled[i]._layer } };
                         if (i > 0) {
-                            // Second sound: lower volume and offset timing
-                            sound._layer.volume = sound._layer.volume * 0.6;
-                            
-                            if (sound._layer.interval) {
-                                sound._layer.interval = sound._layer.interval.map(t => t * 1.5);
-                            }
+                            sound._layer.volume *= 0.6;
+                            if (sound._layer.interval) sound._layer.interval = sound._layer.interval.map(t => t * 1.5);
                         }
-                        
                         selectedSounds.push(sound);
                     }
                 });
-                
-                console.log(`Selected ${selectedSounds.length} sounds to play (with variations)`);
-                
-                // Load and play each selected sound
-                let loadedCount = 0;
-                for (const sound of selectedSounds) {
-                    try {
-                        if (sound.previews && sound.previews['preview-hq-mp3']) {
-                            const audioBuffer = await loadSound(sound.previews['preview-hq-mp3']);
-                            
-                            if (audioBuffer) {
-                                // Use layer metadata if provided by backend, otherwise defaults
-                                const layerConfig = sound._layer || {
-                                    type: 'mid',
-                                    volume: 0.5
-                                };
-                                
-                                // Safety check - ensure volume is valid
-                                if (!layerConfig.volume || isNaN(layerConfig.volume) || !isFinite(layerConfig.volume)) {
-                                    layerConfig.volume = 0.5;
-                                }
-                                
-                                const layer = createLayer(layerConfig, audioBuffer, `layer-${Date.now()}-${loadedCount}`);
-                                
-                                // Store sound info for feedback
-                                layer.soundInfo = {
-                                    id: sound.id,
-                                    name: sound.name
-                                };
-                                
-                                activeLayers.push(layer);
-                                playLayer(layer);
-                                loadedCount++;
-                                showStatus(`Loading sounds... ${loadedCount}/${selectedSounds.length}`, 'info');
-                            }
+
+                // Show skeleton cards immediately — one per incoming sound
+                renderPendingLayers(selectedSounds, lockedLayers);
+                showStatus(`Buffering sounds: 0 / ${selectedSounds.length}`, 'info');
+
+                let newCount = 0;
+                const total = selectedSounds.length;
+
+                // Load all sounds in parallel; activate each card as it resolves
+                await Promise.allSettled(
+                    selectedSounds.map(async (sound, index) => {
+                        const url = sound.previews?.['preview-hq-mp3'];
+                        if (!url) return;
+
+                        const onProgress = (pct) => {
+                            const fill = document.querySelector(`[data-pending-idx="${index}"] .pending-fill`);
+                            if (fill) fill.style.width = `${Math.round(pct * 100)}%`;
+                        };
+
+                        const audioBuffer = await loadSound(url, onProgress);
+                        if (!audioBuffer || generationId !== myId) return;
+
+                        const layerConfig = sound._layer || { type: 'mid', volume: 0.5 };
+                        if (!layerConfig.volume || isNaN(layerConfig.volume) || !isFinite(layerConfig.volume)) {
+                            layerConfig.volume = 0.5;
                         }
-                    } catch (error) {
-                        console.error('Error loading sound:', error);
-                    }
-                }
-                
-                if (loadedCount > 0) {
-                    showStatus(`Scene active with ${loadedCount} layers`, 'success');
-                    document.getElementById('stopBtn').disabled = false;
+
+                        const dur = sound.duration || 0;
+                        if (dur > 0 && dur < 8 && layerConfig.type !== 'event') {
+                            layerConfig.type = 'event';
+                            layerConfig.interval = layerConfig.interval || [20000, 60000];
+                        } else if (dur > 60 && layerConfig.type === 'event') {
+                            layerConfig.type = 'mid';
+                            delete layerConfig.interval;
+                        }
+
+                        const layer = createLayer(layerConfig, audioBuffer, `layer-${Date.now()}-${index}`);
+                        layer.soundInfo  = { id: sound.id, name: sound.name };
+                        layer.previewUrl = url;
+                        layer.duration   = dur;
+                        layer.upvotes    = sound._upvotes || { personal: false, communityCount: 0 };
+                        layer.seenSoundIds.add(sound.id);
+
+                        activeLayers.push(layer);
+                        playLayer(layer);
+                        newCount++;
+
+                        activatePendingCard(index, layer);
+                        showStatus(`Buffering sounds: ${newCount} / ${total}`, 'info');
+                    })
+                );
+
+                if (generationId !== myId) return;
+
+                const layerTotal = lockedLayers.length + newCount;
+                if (layerTotal > 0) {
+                    lastGeneratedDescription = description;
+                    const lockedNote = lockedLayers.length ? ` (${lockedLayers.length} locked)` : '';
+                    showStatus(`Scene active: ${layerTotal} layers${lockedNote}`, 'success');
+                    document.getElementById('saveBtn').disabled = false;
                 } else {
-                    showStatus('Failed to load sounds', 'error');
+                    showStatus('Failed to load any sounds', 'error');
                 }
-                
+
             } catch (error) {
-                console.error('Error generating scene:', error);
-                showStatus(`Error: ${error.message}`, 'error');
+                if (generationId === myId) showStatus(`Error: ${error.message}`, 'error');
+            } finally {
+                if (generationId === myId) {
+                    document.getElementById('generateBtn').disabled = false;
+                    document.getElementById('stopBtn').textContent = 'Stop';
+                    if (activeLayers.length === 0) document.getElementById('stopBtn').disabled = true;
+                    renderLayers();
+                }
             }
-            
-            document.getElementById('generateBtn').disabled = false;
-            renderLayers();
         }
-        
+
         function stopScene() {
-            activeLayers.forEach(layer => stopLayer(layer));
+            generationId++; // cancel any in-progress generation
+            activeLayers.forEach(stopLayer);
             activeLayers = [];
-            renderLayers();
+            document.getElementById('generateBtn').disabled = false;
             document.getElementById('stopBtn').disabled = true;
+            document.getElementById('stopBtn').textContent = 'Stop';
+            document.getElementById('saveBtn').disabled = true;
             showStatus('Scene stopped', 'info');
+            renderLayers();
         }
         
         // Handle page visibility changes
@@ -1193,6 +1623,172 @@
                 audioContext.resume();
             }
         });
+
+        // ── Saved Scenes ─────────────────────────────────────────────
+
+        const STORAGE_KEY = 'where_saved_scenes';
+
+        function loadSavedScenes() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            } catch { return []; }
+        }
+
+        function persistSavedScenes(scenes) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(scenes));
+        }
+
+        function promptSaveScene() {
+            if (activeLayers.length === 0) return;
+            const overlay = document.getElementById('namePromptOverlay');
+            const input = document.getElementById('sceneNameInput');
+            input.value = '';
+            overlay.style.display = 'flex';
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function cancelSaveScene() {
+            document.getElementById('namePromptOverlay').style.display = 'none';
+        }
+
+        function handleOverlayClick(e) {
+            // Close if clicking the backdrop, not the box
+            if (e.target === document.getElementById('namePromptOverlay')) cancelSaveScene();
+        }
+
+        function confirmSaveScene() {
+            const name = document.getElementById('sceneNameInput').value.trim();
+            if (!name) {
+                document.getElementById('sceneNameInput').focus();
+                return;
+            }
+            cancelSaveScene();
+
+            // Snapshot each active layer into a serialisable record
+            const layers = activeLayers.map(layer => ({
+                query:      layer.config.query,
+                type:       layer.config.type,
+                volume:     layer.config.volume,
+                interval:   layer.config.interval || null,
+                soundInfo:  layer.soundInfo,
+                previewUrl: layer.previewUrl,   // stored when loading — see generateScene
+                duration:   layer.duration || 0
+            }));
+
+            const scene = {
+                id:          Date.now(),
+                name,
+                description: document.getElementById('sceneDescription').value.trim(),
+                savedAt:     new Date().toISOString(),
+                layers
+            };
+
+            const scenes = loadSavedScenes();
+            scenes.unshift(scene); // newest first
+            persistSavedScenes(scenes);
+            renderSavedScenes();
+            showStatus(`Saved "${name}"`, 'success');
+        }
+
+        async function playSavedScene(id) {
+            const scenes = loadSavedScenes();
+            const scene = scenes.find(s => s.id === id);
+            if (!scene) return;
+
+            stopScene();
+            initAudioContext();
+
+            // Restore the description so regenerate works correctly
+            document.getElementById('sceneDescription').value = scene.description;
+            lastGeneratedDescription = null; // new load, not a regen
+
+            showStatus(`Loading "${scene.name}"...`, 'info');
+            document.getElementById('generateBtn').disabled = true;
+
+            let loadedCount = 0;
+            for (const saved of scene.layers) {
+                if (!saved.previewUrl) continue;
+                try {
+                    const audioBuffer = await loadSound(saved.previewUrl);
+                    if (!audioBuffer) continue;
+
+                    const layerConfig = {
+                        query:    saved.query,
+                        type:     saved.type,
+                        volume:   saved.volume,
+                        interval: saved.interval || undefined
+                    };
+
+                    // Re-apply duration-based reclassification in case file changed
+                    if (saved.duration > 0) {
+                        if (saved.duration < 8 && layerConfig.type !== 'event') {
+                            layerConfig.type = 'event';
+                            layerConfig.interval = layerConfig.interval || [20000, 60000];
+                        } else if (saved.duration > 60 && layerConfig.type === 'event') {
+                            layerConfig.type = 'mid';
+                            delete layerConfig.interval;
+                        }
+                    }
+
+                    const layer = createLayer(layerConfig, audioBuffer, `layer-${Date.now()}-${loadedCount}`);
+                    layer.soundInfo = saved.soundInfo;
+                    layer.previewUrl = saved.previewUrl;
+                    layer.duration = saved.duration;
+                    layer.upvotes = { personal: false, communityCount: 0 };
+                    layer.seenSoundIds.add(saved.soundInfo?.id);
+
+                    activeLayers.push(layer);
+                    playLayer(layer);
+                    loadedCount++;
+                } catch (err) {
+                    console.error('Error loading saved layer:', err);
+                }
+            }
+
+            document.getElementById('generateBtn').disabled = false;
+
+            if (loadedCount > 0) {
+                document.getElementById('stopBtn').disabled = false;
+                document.getElementById('saveBtn').disabled = false;
+                showStatus(`Playing "${scene.name}" (${loadedCount} layers)`, 'success');
+            } else {
+                showStatus('Failed to load saved scene — sounds may no longer be available', 'error');
+            }
+
+            renderLayers();
+        }
+
+        function deleteSavedScene(id) {
+            const scenes = loadSavedScenes().filter(s => s.id !== id);
+            persistSavedScenes(scenes);
+            renderSavedScenes();
+        }
+
+        function renderSavedScenes() {
+            const container = document.getElementById('savedSceneList');
+            const scenes = loadSavedScenes();
+
+            if (scenes.length === 0) {
+                container.innerHTML = '<div class="no-saved-scenes">No saved scenes yet</div>';
+                return;
+            }
+
+            container.innerHTML = scenes.map(scene => {
+                const layerCount = scene.layers.length;
+                const date = new Date(scene.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+                return `
+                    <div class="saved-scene-item">
+                        <span class="saved-scene-name" title="${scene.description}">${scene.name}</span>
+                        <span class="saved-scene-meta">${layerCount}L · ${date}</span>
+                        <button class="scene-action-btn" onclick="playSavedScene(${scene.id})">▶ Play</button>
+                        <button class="scene-action-btn delete" onclick="deleteSavedScene(${scene.id})">✕</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render saved scenes on page load
+        renderSavedScenes();
     </script>
 </body>
 </html>
