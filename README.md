@@ -2,6 +2,16 @@
 
 A web-based ambient sound generator that creates layered soundscapes from natural language descriptions. Uses Freesound.org's vast library to build immersive audio environments.
 
+# TODO
+
+- [x] Better tuning mechanism (change frequency, play sounds individually out of loop)
+- [x] Better feedback mechanism (this sound is good or bad for this prompt)
+- [ ] Save your own presets from prompt
+    - [ ] Save existing sounds or regenerate each time?
+- [ ] Try harder
+- [ ] Use tuning feedback
+- [ ] replace better-sqlite with sqlite3 for ease of ... everything
+
 ## Architecture
 
 - **Frontend**: Static HTML/CSS/JS (hosted on S3)

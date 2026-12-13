@@ -80,7 +80,7 @@ const SEARCH_TERMS = [
 async function searchFreesound(query, pageSize = 15, page = 1, retryCount = 0) {
     await rateLimit();
     
-    const url = `${FREESOUND_API_BASE}/search/text/?query=${encodeURIComponent(query)}&fields=id,name,tags,bst_category&page_size=${pageSize}&page=${page}&token=${API_KEY}`;
+    const url = `${FREESOUND_API_BASE}/search/text/?query=${encodeURIComponent(query)}&fields=id,name,tags,category,subcategory&page_size=${pageSize}&page=${page}&token=${API_KEY}`;
     
     try {
         const response = await fetch(url);
@@ -148,11 +148,11 @@ async function sampleSearchTerm(searchTerm, tagFrequency, maxPages = 5) {
                     
                     tagFrequency[tagLower].count++;
                     
-                    // Add BST category if present and not already in list
-                    if (sound.bst_category) {
-                        const category = sound.bst_category;
-                        if (!tagFrequency[tagLower].categories.includes(category)) {
-                            tagFrequency[tagLower].categories.push(category);
+                    // Add category/subcategory if present
+                    if (sound.category && sound.subcategory) {
+                        const categoryInfo = `${sound.category} > ${sound.subcategory}`;
+                        if (!tagFrequency[tagLower].categories.includes(categoryInfo)) {
+                            tagFrequency[tagLower].categories.push(categoryInfo);
                         }
                     }
                 });

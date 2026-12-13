@@ -299,11 +299,23 @@
         
         .layer-controls {
             display: flex;
-            align-items: center;
-            gap: 1rem;
+            flex-direction: column;
+            gap: 0.75rem;
         }
         
-        .layer-volume {
+        .control-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .control-row label {
+            min-width: 80px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        
+        .layer-slider {
             flex: 1;
             -webkit-appearance: none;
             appearance: none;
@@ -313,7 +325,7 @@
             outline: none;
         }
         
-        .layer-volume::-webkit-slider-thumb {
+        .layer-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
             width: 16px;
@@ -324,18 +336,56 @@
             transition: all 0.3s ease;
         }
         
-        .layer-volume::-webkit-slider-thumb:hover {
+        .layer-slider::-webkit-slider-thumb:hover {
             transform: scale(1.3);
             box-shadow: 0 0 8px var(--accent);
         }
         
-        .layer-volume::-moz-range-thumb {
+        .layer-slider::-moz-range-thumb {
             width: 16px;
             height: 16px;
             background: var(--accent);
             border-radius: 50%;
             cursor: pointer;
             border: none;
+        }
+        
+        .control-value {
+            min-width: 50px;
+            text-align: right;
+            font-family: 'Source Code Pro', monospace;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+        }
+        
+        .control-btn {
+            padding: 0.5rem 1rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+        
+        .control-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            background: var(--bg-tertiary);
+        }
+        
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .play-btn {
+            flex: 1;
+        }
+        
+        .thumb-btn {
+            font-size: 1.2rem;
+            padding: 0.4rem 0.8rem;
         }
         
         .volume-label {
@@ -491,6 +541,12 @@
         let activeLayers = [];
         let masterGain = null;
         
+        // Event sound configuration constants
+        const EVENT_MAX_DURATION = 30000; // 30 seconds max play time
+        const EVENT_FADE_OUT_TIME = 2000; // 2 second fade out
+        const EVENT_MIN_GAP = 2000; // Minimum 2 seconds silence between events
+        const EVENT_MAX_GAP = 5000; // Maximum 5 seconds silence between events
+        
         // Scene presets
         const presets = {
             cafe: {
@@ -582,32 +638,58 @@
             carnival: {
                 description: "You're at a country fair. There are food vendors, games of chance and skill booths to win stuffed animals, and various carnival rides like ferris wheel.",
                 layers: [
-                  {
-                    "type": "bed",
-                    "query": "fairground crowd ambience",
-                    "tags": "carnival festival outdoor people chatter",
-                    "volume": 0.6
-                  },
-                  {
-                    "type": "bed",
-                    "query": "carousel organ music",
-                    "tags": "fairground calliope music merry-go-round",
-                    "volume": 0.4
-                  },
-                  {
-                    "type": "mid",
-                    "query": "mechanical ride motor",
-                    "tags": "gears whirring machine fairground",
-                    "volume": 0.35
-                  },
-                  {
-                    "type": "event",
-                    "query": "fairground bell ring",
-                    "tags": "winner carnival game arcade",
-                    "volume": 0.3,
-                    "interval": [15000, 45000]
-                  }
-                ]
+{
+"type": "bed",
+"query": "crowd ambience",
+"tags": "people crowd ambience ambient atmosphere outdoor",
+"category": "Soundscapes > Urban",
+"volume": 0.6
+},
+{
+"type": "bed",
+"query": "music dance",
+"tags": "music dance ambient background-sound percussion loop",
+"category": "Music > Multiple instruments",
+"volume": 0.5
+},
+{
+"type": "mid",
+"query": "crowd talking",
+"tags": "crowd people talking voices conversation urban",
+"category": "Speech > Conversation / Crowd",
+"volume": 0.45
+},
+{
+"type": "mid",
+"query": "footsteps walking",
+"tags": "footsteps walking steps people outdoor ground",
+"category": "Sound effects > Human sounds and actions",
+"volume": 0.4
+},
+{
+"type": "mid",
+"query": "metal machine",
+"tags": "metal machine mechanical clang industrial outdoor",
+"category": "Sound effects > Objects / House appliances",
+"volume": 0.35
+},
+{
+"type": "event",
+"query": "ding hit",
+"tags": "ding metal hit clang short impact",
+"category": "Sound effects > Objects / House appliances",
+"volume": 0.3,
+"interval": [15000, 40000]
+},
+{
+"type": "event",
+"query": "fireworks bang",
+"tags": "fireworks bang explosion outdoor celebration night",
+"category": "Sound effects > Natural elements and explosions",
+"volume": 0.35,
+"interval": [60000, 120000]
+}
+]
             }
         };
         
@@ -724,15 +806,65 @@
             const playEvent = () => {
                 if (!layer.isPlaying) return;
                 
+                // Stop and fade out previous event if still playing
+                if (layer.currentEventSource) {
+                    const fadeOutDuration = EVENT_FADE_OUT_TIME / 1000; // Convert to seconds
+                    layer.gainNode.gain.linearRampToValueAtTime(
+                        0, 
+                        audioContext.currentTime + fadeOutDuration
+                    );
+                    
+                    // Stop after fade completes
+                    setTimeout(() => {
+                        if (layer.currentEventSource) {
+                            layer.currentEventSource.stop();
+                            layer.currentEventSource = null;
+                        }
+                        // Restore gain for next sound
+                        layer.gainNode.gain.value = layer.config.volume;
+                    }, EVENT_FADE_OUT_TIME);
+                }
+                
+                // Create new event sound
                 const source = audioContext.createBufferSource();
                 source.buffer = layer.audioBuffer;
                 source.connect(layer.gainNode);
                 source.start(0);
+                layer.currentEventSource = source;
                 
-                // Schedule next event
+                // Set up auto-stop with fade at max duration
+                const killTimeout = setTimeout(() => {
+                    if (layer.currentEventSource === source) {
+                        // Fade out
+                        const fadeOutDuration = EVENT_FADE_OUT_TIME / 1000;
+                        layer.gainNode.gain.linearRampToValueAtTime(
+                            0,
+                            audioContext.currentTime + fadeOutDuration
+                        );
+                        
+                        // Stop after fade
+                        setTimeout(() => {
+                            source.stop();
+                            layer.currentEventSource = null;
+                            layer.gainNode.gain.value = layer.config.volume;
+                        }, EVENT_FADE_OUT_TIME);
+                    }
+                }, EVENT_MAX_DURATION);
+                
+                // Clear reference when sound ends naturally
+                source.onended = () => {
+                    if (layer.currentEventSource === source) {
+                        layer.currentEventSource = null;
+                        layer.gainNode.gain.value = layer.config.volume;
+                    }
+                };
+                
+                // Schedule next event: interval + random gap
                 const [minInterval, maxInterval] = layer.config.interval;
-                const nextInterval = Math.random() * (maxInterval - minInterval) + minInterval;
-                layer.eventTimeout = setTimeout(playEvent, nextInterval);
+                const interval = Math.random() * (maxInterval - minInterval) + minInterval;
+                const gap = EVENT_MIN_GAP + Math.random() * (EVENT_MAX_GAP - EVENT_MIN_GAP);
+                
+                layer.eventTimeout = setTimeout(playEvent, interval + gap);
             };
             
             // Start first event
@@ -769,6 +901,87 @@
             }
         }
         
+        function updateLayerFrequency(layerId, minInterval) {
+            const layer = activeLayers.find(l => l.id === layerId);
+            if (layer && layer.config.type === 'event') {
+                const maxInterval = minInterval * 2; // Max is 2x min
+                layer.config.interval = [minInterval, maxInterval];
+                
+                // If it's playing, restart with new timing
+                if (layer.isPlaying && layer.eventTimeout) {
+                    clearTimeout(layer.eventTimeout);
+                    stopLayer(layer);
+                    playLayer(layer);
+                }
+            }
+        }
+        
+        function previewLayer(layerId) {
+            const layer = activeLayers.find(l => l.id === layerId);
+            if (!layer || !layer.audioBuffer) return;
+            
+            // Create a one-shot playback
+            const source = audioContext.createBufferSource();
+            source.buffer = layer.audioBuffer;
+            source.connect(layer.gainNode || masterGain);
+            source.start(0);
+            
+            // Visual feedback
+            const layerEl = document.querySelector(`[data-layer-id="${layerId}"]`);
+            if (layerEl) {
+                layerEl.style.background = 'rgba(99, 102, 241, 0.2)';
+                setTimeout(() => {
+                    layerEl.style.background = '';
+                }, 500);
+            }
+        }
+        
+        async function rateLayer(layerId, rating, event) {
+            const layer = activeLayers.find(l => l.id === layerId);
+            if (!layer) return;
+            
+            // Get current scene description
+            const sceneQuery = document.getElementById('sceneDescription').value.trim();
+            
+            // Get sound info - we need to store this when loading
+            if (!layer.soundInfo) {
+                console.warn('No sound info available for layer');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/feedback`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        rating: rating,
+                        scene_query: sceneQuery,
+                        layer: {
+                            query: layer.config.query,
+                            type: layer.config.type,
+                            volume: layer.config.volume,
+                            interval: layer.config.interval
+                        },
+                        sound: layer.soundInfo
+                    })
+                });
+                
+                if (response.ok) {
+                    // Visual feedback - disable the button that was clicked
+                    if (event && event.target) {
+                        event.target.style.opacity = '0.5';
+                        event.target.disabled = true;
+                    }
+                    showStatus(`Feedback recorded: ${rating === 'up' ? '👍' : '👎'}`, 'success');
+                } else {
+                    showStatus('Failed to record feedback', 'error');
+                }
+            } catch (error) {
+                console.error('Feedback error:', error);
+                showStatus('Failed to record feedback', 'error');
+            }
+        }
+        
         function renderLayers() {
             const container = document.getElementById('layers');
             
@@ -782,22 +995,45 @@
             }
             
             container.innerHTML = activeLayers.map(layer => `
-                <div class="layer">
+                <div class="layer" data-layer-id="${layer.id}">
                     <div class="layer-header">
                         <span class="layer-name">${layer.config.query}</span>
                         <span class="layer-type">${layer.config.type}</span>
                     </div>
                     <div class="layer-controls">
-                        <input 
-                            type="range" 
-                            class="layer-volume" 
-                            min="0" 
-                            max="1" 
-                            step="0.01" 
-                            value="${layer.config.volume}"
-                            onchange="updateLayerVolume('${layer.id}', parseFloat(this.value))"
-                        >
-                        <span class="volume-label">${Math.round(layer.config.volume * 100)}%</span>
+                        <div class="control-row">
+                            <label>Volume</label>
+                            <input 
+                                type="range" 
+                                class="layer-slider" 
+                                min="0" 
+                                max="1" 
+                                step="0.01" 
+                                value="${layer.config.volume}"
+                                onchange="updateLayerVolume('${layer.id}', parseFloat(this.value))"
+                            >
+                            <span class="control-value">${Math.round(layer.config.volume * 100)}%</span>
+                        </div>
+                        ${layer.config.type === 'event' ? `
+                        <div class="control-row">
+                            <label>Frequency</label>
+                            <input 
+                                type="range" 
+                                class="layer-slider" 
+                                min="5000" 
+                                max="120000" 
+                                step="1000" 
+                                value="${layer.config.interval ? layer.config.interval[0] : 30000}"
+                                onchange="updateLayerFrequency('${layer.id}', parseInt(this.value))"
+                            >
+                            <span class="control-value">${Math.round((layer.config.interval ? layer.config.interval[0] : 30000) / 1000)}s</span>
+                        </div>
+                        ` : ''}
+                        <div class="control-row">
+                            <button class="control-btn play-btn" onclick="previewLayer('${layer.id}')">▶ Play</button>
+                            <button class="control-btn thumb-btn" onclick="rateLayer('${layer.id}', 'up', event)" title="Good sound">👍</button>
+                            <button class="control-btn thumb-btn" onclick="rateLayer('${layer.id}', 'down', event)" title="Bad sound">👎</button>
+                        </div>
                     </div>
                 </div>
             `).join('');
@@ -820,100 +1056,125 @@
             console.log('Initializing audio context...');
             initAudioContext();
             
-            // Use stored preset or generate custom layers
-            let layerConfigs;
-            if (currentPreset && presets[currentPreset]) {
-                console.log('Using preset:', currentPreset);
-                layerConfigs = presets[currentPreset].layers;
-            } else {
-                console.log('Generating custom layers from description');
-                layerConfigs = generateLayersFromDescription(description);
-                currentPreset = null; // Reset preset for next generation
-            }
-            
-            console.log('Layer configs:', layerConfigs);
-            
-            showStatus('Searching for sounds...', 'info');
+            showStatus('Generating scene...', 'info');
             document.getElementById('generateBtn').disabled = true;
             
-            // Search and load sounds
-            let loadedCount = 0;
-            for (let i = 0; i < layerConfigs.length; i++) {
-                const config = layerConfigs[i];
-                console.log(`Processing layer ${i + 1}/${layerConfigs.length}:`, config.query);
-                try {
-                    const results = await searchFreesound(config.query, config.tags);
-                    if (results && results.length > 0) {
-                        console.log(`Found ${results.length} sounds for "${config.query}"`);
-                        // Pick a random sound from results
-                        const sound = results[Math.floor(Math.random() * Math.min(5, results.length))];
-                        console.log('Selected sound:', sound.name);
+            try {
+                // Send description to backend - it will detect if it's a scene or simple query
+                console.log('Sending to backend:', description);
+                const results = await searchFreesound(description);
+                
+                if (!results || results.length === 0) {
+                    showStatus('No sounds found. Try a different description.', 'error');
+                    document.getElementById('generateBtn').disabled = false;
+                    return;
+                }
+                
+                console.log(`Received ${results.length} sounds from backend`);
+                
+                // Group sounds by their layer query
+                const soundsByLayer = {};
+                results.forEach(sound => {
+                    const layerQuery = sound._layer?.query || 'default';
+                    if (!soundsByLayer[layerQuery]) {
+                        soundsByLayer[layerQuery] = [];
+                    }
+                    soundsByLayer[layerQuery].push(sound);
+                });
+                
+                console.log(`Grouped into ${Object.keys(soundsByLayer).length} unique layer types`);
+                
+                // Pick up to 2 DIFFERENT sounds from each layer group
+                const selectedSounds = [];
+                Object.entries(soundsByLayer).forEach(([layerQuery, sounds]) => {
+                    // Deduplicate by sound ID first
+                    const uniqueSounds = [];
+                    const seenIds = new Set();
+                    sounds.forEach(sound => {
+                        if (!seenIds.has(sound.id)) {
+                            seenIds.add(sound.id);
+                            uniqueSounds.push(sound);
+                        }
+                    });
+                    
+                    console.log(`  "${layerQuery}": ${sounds.length} results -> ${uniqueSounds.length} unique sounds`);
+                    
+                    // Shuffle and take up to 2
+                    const shuffled = uniqueSounds.sort(() => Math.random() - 0.5);
+                    const count = Math.min(2, shuffled.length);
+                    
+                    for (let i = 0; i < count; i++) {
+                        const sound = { ...shuffled[i] };
+                        // Clone the layer config and add variation
+                        sound._layer = { ...sound._layer };
                         
+                        if (i > 0) {
+                            // Second sound: lower volume and offset timing
+                            sound._layer.volume = sound._layer.volume * 0.6;
+                            
+                            if (sound._layer.interval) {
+                                sound._layer.interval = sound._layer.interval.map(t => t * 1.5);
+                            }
+                        }
+                        
+                        selectedSounds.push(sound);
+                    }
+                });
+                
+                console.log(`Selected ${selectedSounds.length} sounds to play (with variations)`);
+                
+                // Load and play each selected sound
+                let loadedCount = 0;
+                for (const sound of selectedSounds) {
+                    try {
                         if (sound.previews && sound.previews['preview-hq-mp3']) {
                             const audioBuffer = await loadSound(sound.previews['preview-hq-mp3']);
                             
                             if (audioBuffer) {
-                                const layer = createLayer(config, audioBuffer, `layer-${Date.now()}-${loadedCount}`);
+                                // Use layer metadata if provided by backend, otherwise defaults
+                                const layerConfig = sound._layer || {
+                                    type: 'mid',
+                                    volume: 0.5
+                                };
+                                
+                                // Safety check - ensure volume is valid
+                                if (!layerConfig.volume || isNaN(layerConfig.volume) || !isFinite(layerConfig.volume)) {
+                                    layerConfig.volume = 0.5;
+                                }
+                                
+                                const layer = createLayer(layerConfig, audioBuffer, `layer-${Date.now()}-${loadedCount}`);
+                                
+                                // Store sound info for feedback
+                                layer.soundInfo = {
+                                    id: sound.id,
+                                    name: sound.name
+                                };
+                                
                                 activeLayers.push(layer);
                                 playLayer(layer);
                                 loadedCount++;
-                                showStatus(`Loading sounds... ${loadedCount}/${layerConfigs.length}`, 'info');
-                                console.log('Layer playing successfully');
+                                showStatus(`Loading sounds... ${loadedCount}/${selectedSounds.length}`, 'info');
                             }
-                        } else {
-                            console.warn('No preview available for:', sound.name);
                         }
-                    } else {
-                        console.warn(`No results found for: ${config.query}`);
+                    } catch (error) {
+                        console.error('Error loading sound:', error);
                     }
-                } catch (error) {
-                    console.error('Error loading layer:', error);
                 }
-            }
-            
-            if (loadedCount > 0) {
-                showStatus(`Scene active with ${loadedCount} layers`, 'success');
-                document.getElementById('stopBtn').disabled = false;
-                console.log('Scene generation complete');
-            } else {
-                showStatus('No sounds found. Try a different description or check your API key.', 'error');
-                console.error('No sounds were loaded');
+                
+                if (loadedCount > 0) {
+                    showStatus(`Scene active with ${loadedCount} layers`, 'success');
+                    document.getElementById('stopBtn').disabled = false;
+                } else {
+                    showStatus('Failed to load sounds', 'error');
+                }
+                
+            } catch (error) {
+                console.error('Error generating scene:', error);
+                showStatus(`Error: ${error.message}`, 'error');
             }
             
             document.getElementById('generateBtn').disabled = false;
             renderLayers();
-        }
-        
-        function generateLayersFromDescription(description) {
-            const desc = description.toLowerCase();
-            const layers = [];
-            
-            // Simple keyword matching for custom scenes
-            if (desc.includes('rain')) {
-                layers.push({ type: 'bed', query: 'rain', tags: 'rain weather', volume: 0.6 });
-            }
-            if (desc.includes('traffic') || desc.includes('car')) {
-                layers.push({ type: 'mid', query: 'traffic', tags: 'traffic car urban', volume: 0.5 });
-            }
-            if (desc.includes('people') || desc.includes('crowd')) {
-                layers.push({ type: 'mid', query: 'crowd', tags: 'people crowd', volume: 0.4 });
-            }
-            if (desc.includes('bird')) {
-                layers.push({ type: 'mid', query: 'birds', tags: 'bird nature', volume: 0.4 });
-            }
-            if (desc.includes('cafe') || desc.includes('coffee')) {
-                layers.push({ type: 'bed', query: 'cafe ambience', tags: 'cafe restaurant', volume: 0.5 });
-            }
-            if (desc.includes('ocean') || desc.includes('wave') || desc.includes('beach')) {
-                layers.push({ type: 'bed', query: 'ocean waves', tags: 'ocean sea waves', volume: 0.7 });
-            }
-            
-            // Default if nothing matched
-            if (layers.length === 0) {
-                layers.push({ type: 'bed', query: 'ambient', tags: 'ambient atmosphere', volume: 0.5 });
-            }
-            
-            return layers;
         }
         
         function stopScene() {

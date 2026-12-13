@@ -9,7 +9,9 @@
     "tags:scrape": "node tag-scraper.js",
     "tags:sample": "node tag-sampler.js",
     "tags:update": "node update-tags.js",
-    "tags:build": "npm run tags:scrape && npm run tags:sample"
+    "tags:build": "npm run tags:scrape && npm run tags:sample",
+    "concepts:generate": "node generate-concept-mappings.js",
+    "prompt:build": "node build-llm-prompt.js"
   },
   "keywords": [
     "ambient",
@@ -24,7 +26,10 @@
     "express": "^4.18.2",
     "cors": "^2.8.5",
     "node-fetch": "^2.7.0",
-    "dotenv": "^16.3.1"
+    "dotenv": "^16.3.1",
+    "winston": "^3.11.0",
+    "morgan": "^1.10.0",
+    "sql.js": "^1.10.3"
   },
   "devDependencies": {
     "nodemon": "^3.0.1"
