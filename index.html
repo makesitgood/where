@@ -398,6 +398,7 @@
         .master-bar .control-btn { padding: 0.4rem 0.8rem; font-size: 1.1rem; min-width: 2.6rem; }
         .master-opts {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 1rem;
             font-size: 0.95rem;
@@ -785,18 +786,22 @@
                         id="sceneDescription" 
                         placeholder="e.g., A cozy coffee shop on a rainy afternoon with jazz music playing softly, occasional door chimes, and the sound of espresso machines..."
                         oninput="currentPreset = null"
+                        onkeydown="if((event.ctrlKey||event.metaKey) && event.key==='Enter'){event.preventDefault(); if(!document.getElementById('generateBtn').disabled) generateScene();}"
                     ></textarea>
                 </div>
                 
                 <div class="button-group">
-                    <button id="generateBtn" onclick="generateScene()">Generate Scene</button>
+                    <button id="generateBtn" onclick="generateScene()" title="Ctrl/Cmd+Enter">Generate Scene</button>
                     <button class="secondary" id="stopBtn" onclick="stopScene()" disabled>Stop</button>
                 </div>
 
                 <div class="saved-scenes-section">
                     <div class="saved-scenes-header">
                         <span class="saved-scenes-title">Saved Scenes</span>
-                        <button class="save-btn" id="saveBtn" onclick="promptSaveScene()" disabled>+ Save current</button>
+                        <span style="display:flex;gap:0.5rem;">
+                            <button class="save-btn" id="shareBtn" onclick="shareScene()" disabled title="Copy a link to this scene">🔗 Share</button>
+                            <button class="save-btn" id="saveBtn" onclick="promptSaveScene()" disabled>+ Save current</button>
+                        </span>
                     </div>
                     <div id="savedSceneList" class="saved-scene-list"></div>
                 </div>
@@ -826,6 +831,18 @@
                            oninput="setMaster(parseFloat(this.value))">
                     <span class="control-value" id="masterValue">90%</span>
                     <div class="master-opts">
+                        <button class="control-btn" id="shuffleBtn" onclick="shuffleUnlocked()" disabled
+                                title="Swap every unlocked layer for a new sound" aria-label="Shuffle unlocked layers">🔀 Shuffle</button>
+                        <label title="Fade out and stop after a while">Sleep
+                            <select id="sleepSelect" onchange="setSleepTimer(parseInt(this.value, 10))">
+                                <option value="0">Off</option>
+                                <option value="15">15 min</option>
+                                <option value="30">30 min</option>
+                                <option value="60">1 hour</option>
+                                <option value="120">2 hours</option>
+                            </select>
+                            <span id="sleepLeft"></span>
+                        </label>
                         <label>Space
                             <select id="spaceSelect" onchange="setSpace(this.value)">
                                 <option value="dry">Dry</option>
@@ -1021,8 +1038,7 @@
             if (preset) {
                 currentPreset = presetName; // Store the preset name
                 document.getElementById('sceneDescription').value = preset.description;
-                showStatus('Preset loaded! Click Generate Scene to start.', 'success');
-                console.log('Preset loaded successfully');
+                generateScene();
             } else {
                 console.error('Preset not found:', presetName);
             }
@@ -1217,7 +1233,7 @@
             return (isMuted || isPaused) ? 0 : settings.master * settings.master;
         }
         function applyMaster(timeConstant = 0.05) {
-            if (!audioContext) return;
+            if (!audioContext || sleepFading) return;
             masterGain.gain.setTargetAtTime(masterTarget(), audioContext.currentTime, timeConstant);
         }
 
@@ -1300,6 +1316,7 @@
                 applyMaster(0.15); // gentle fade, then freeze the clock
                 pauseTimer = setTimeout(() => { if (isPaused) audioContext.suspend(); }, 700);
             } else {
+                cancelSleepTimer();
                 isPaused = false;
                 await audioContext.resume();
                 if (outputEl) outputEl.play().catch(() => {});
@@ -1308,11 +1325,73 @@
             updateTransportUI();
         }
 
+        // ── Sleep timer ──────────────────────────────────────────────
+        const SLEEP_FADE_MS = 45000;   // long, gentle fade before the end
+        let sleepEndsAt = 0;
+        let sleepTick = null;
+        let sleepFading = false;
+
+        function fmtLeft(ms) {
+            const s = Math.max(0, Math.ceil(ms / 1000));
+            return s >= 60 ? Math.ceil(s / 60) + 'm' : s + 's';
+        }
+
+        function cancelSleepTimer() {
+            clearInterval(sleepTick);
+            sleepTick = null;
+            sleepEndsAt = 0;
+            if (sleepFading) {
+                sleepFading = false;
+                if (audioContext) {
+                    const g = masterGain.gain, now = audioContext.currentTime;
+                    if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(now); else g.cancelScheduledValues(now);
+                    applyMaster(0.5);
+                }
+            }
+            const sel = document.getElementById('sleepSelect');
+            if (sel) sel.value = '0';
+            const left = document.getElementById('sleepLeft');
+            if (left) left.textContent = '';
+        }
+
+        function setSleepTimer(minutes) {
+            cancelSleepTimer();
+            if (!minutes) return;
+            sleepEndsAt = Date.now() + minutes * 60000;
+            document.getElementById('sleepSelect').value = String(minutes);
+            sleepTick = setInterval(sleepStep, 1000);
+            sleepStep();
+        }
+
+        function sleepStep() {
+            if (!sleepEndsAt) return;
+            const left = sleepEndsAt - Date.now();
+            if (left <= 0) {
+                if (audioContext) isPaused = true;   // before cancel, so the gain stays at 0
+                cancelSleepTimer();
+                if (!audioContext) return;
+                audioContext.suspend();
+                updateTransportUI();
+                showStatus('Sleep timer finished. Press play to resume.', 'info');
+                return;
+            }
+            document.getElementById('sleepLeft').textContent = fmtLeft(left);
+            if (left <= SLEEP_FADE_MS && !sleepFading && audioContext && !isPaused) {
+                sleepFading = true;
+                const g = masterGain.gain, now = audioContext.currentTime;
+                g.cancelScheduledValues(now);
+                g.setValueAtTime(g.value, now);
+                g.linearRampToValueAtTime(0, now + left / 1000);
+            }
+        }
+
         function updateTransportUI() {
             const pauseBtn = document.getElementById('pauseBtn');
             const muteBtn = document.getElementById('muteBtn');
             if (!pauseBtn) return;
             pauseBtn.disabled = activeLayers.length === 0;
+            document.getElementById('shuffleBtn').disabled = shuffling || !activeLayers.some(l => !l.locked);
+            document.getElementById('shareBtn').disabled = activeLayers.length === 0;
             pauseBtn.textContent = isPaused ? '▶' : '⏸';
             pauseBtn.title = isPaused ? 'Resume (Space)' : 'Pause (Space)';
             muteBtn.textContent = isMuted ? '🔇' : '🔊';
@@ -1779,76 +1858,100 @@
             }
         }
 
+        // Fetch a fresh sound for a layer and swap it in. Throws on failure; callers handle UI.
+        async function swapLayerSound(layer) {
+            const sceneQuery = document.getElementById('sceneDescription').value.trim();
+            const excludeIds = [...layer.seenSoundIds].join(',');
+            const url = `${API_BASE_URL}/recycle?query=${encodeURIComponent(layer.config.query)}&scene_query=${encodeURIComponent(sceneQuery)}&exclude_ids=${encodeURIComponent(excludeIds)}`;
+            const response = await fetch(url);
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({}));
+                throw new Error(err.error || 'No fresh sounds found');
+            }
+            const { sound } = await response.json();
+
+            initAudioContext();
+            const audioBuffer = await loadSound(sound.previews['preview-hq-mp3']);
+            if (!audioBuffer) throw new Error('Failed to load replacement sound');
+            if (!activeLayers.includes(layer)) return sound;   // scene changed while we were fetching
+
+            const wasPlaying = layer.isPlaying;
+            stopLayer(layer);
+
+            layer.audioBuffer = audioBuffer;
+            layer.pool = [];
+            layer.altInfo = [];
+            layer.lastPick = -1;
+            layer.soundInfo  = soundInfoFrom(sound);
+            layer.previewUrl = sound.previews['preview-hq-mp3'];
+            layer.duration   = sound.duration || 0;
+            layer.upvotes    = sound._upvotes || { personal: false, communityCount: 0 };
+            layer.seenSoundIds.add(sound.id);
+
+            if (wasPlaying) { playLayer(layer); queueEnrich(layer); }
+            return sound;
+        }
+
         async function recycleLayer(layerId) {
             const layer = activeLayers.find(l => l.id === layerId);
             if (!layer || layer.locked) return;
 
-            const sceneQuery = document.getElementById('sceneDescription').value.trim();
-
-            // All sound IDs seen by this layer this session
-            const excludeIds = [...layer.seenSoundIds].join(',');
-
-            // Visual: spin the recycle button
             const btn = document.querySelector(`[data-layer-id="${layerId}"] .recycle-btn`);
             if (btn) { btn.classList.add('spinning'); btn.disabled = true; }
 
             try {
-                const url = `${API_BASE_URL}/recycle?query=${encodeURIComponent(layer.config.query)}&scene_query=${encodeURIComponent(sceneQuery)}&exclude_ids=${encodeURIComponent(excludeIds)}`;
-                const response = await fetch(url);
-
-                if (!response.ok) {
-                    const err = await response.json();
-                    showStatus(err.error || 'No fresh sounds found', 'error');
-                    return;
-                }
-
-                const { sound } = await response.json();
-
-                // Load the new audio
-                initAudioContext();
-                const audioBuffer = await loadSound(sound.previews['preview-hq-mp3']);
-                if (!audioBuffer) {
-                    showStatus('Failed to load replacement sound', 'error');
-                    return;
-                }
-
-                // Stop the old audio, swap in new buffer, restart
-                const wasPlaying = layer.isPlaying;
-                stopLayer(layer);
-
-                layer.audioBuffer = audioBuffer;
-                layer.pool = [];
-                layer.altInfo = [];
-                layer.lastPick = -1;
-                layer.soundInfo  = soundInfoFrom(sound);
-                layer.previewUrl = sound.previews['preview-hq-mp3'];
-                layer.duration   = sound.duration || 0;
-                layer.upvotes    = sound._upvotes || { personal: false, communityCount: 0 };
-                layer.seenSoundIds.add(sound.id);
-
-                if (wasPlaying) { playLayer(layer); queueEnrich(layer); }
-
+                const sound = await swapLayerSound(layer);
                 renderLayers();
                 showStatus(`Replaced with: ${sound.name}`, 'success');
-
             } catch (error) {
                 console.error('Recycle error:', error);
-                showStatus(`Recycle failed: ${error.message}`, 'error');
+                showStatus(error.message.startsWith('No fresh') || error.message.startsWith('Failed')
+                    ? error.message : `Recycle failed: ${error.message}`, 'error');
             } finally {
                 if (btn) { btn.classList.remove('spinning'); btn.disabled = false; }
             }
         }
-        
+
+        // Reroll every unlocked layer (a few at a time, to stay friendly to the Freesound rate limit)
+        let shuffling = false;
+        async function shuffleUnlocked() {
+            if (shuffling) return;
+            const targets = activeLayers.filter(l => !l.locked);
+            if (targets.length === 0) return;
+            shuffling = true;
+            updateTransportUI();
+            document.querySelectorAll('.layer:not(.locked) .recycle-btn').forEach(b => {
+                b.classList.add('spinning'); b.disabled = true;
+            });
+
+            let done = 0, failed = 0;
+            const queue = [...targets];
+            const worker = async () => {
+                while (queue.length) {
+                    const layer = queue.shift();
+                    try { await swapLayerSound(layer); } catch (e) { failed++; console.error('Shuffle error:', e); }
+                    showStatus(`Shuffling: ${++done} / ${targets.length}`, 'info');
+                }
+            };
+            await Promise.all([worker(), worker(), worker()]);
+
+            shuffling = false;
+            renderLayers();
+            updateTransportUI();
+            showStatus(failed ? `Shuffled ${targets.length - failed} of ${targets.length} layers` : `Shuffled ${targets.length} layers`,
+                       failed ? 'error' : 'success');
+        }
+
         function renderLayerHTML(layer, extraClass = '') {
             return `
                 <div class="layer${layer.locked ? ' locked' : ''}${extraClass ? ' ' + extraClass : ''}" data-layer-id="${layer.id}">
                     <div class="layer-header">
-                        <span class="layer-name">${layer.config.query}</span>
+                        <span class="layer-name">${esc(layer.config.query)}</span>
                         <div style="display:flex;align-items:center;gap:0.5rem;">
                             ${layer.locked ? '<span class="lock-badge">🔒 locked</span>' : ''}
                             ${!layer.locked && layer.upvotes?.personal ? '<span class="upvote-badge personal">★ you liked this</span>' : ''}
                             ${!layer.locked && !layer.upvotes?.personal && layer.upvotes?.communityCount >= 3 ? `<span class="upvote-badge community">♥ ${layer.upvotes.communityCount} liked</span>` : ''}
-                            <span class="layer-type">${layer.config.type}</span>
+                            <span class="layer-type">${esc(layer.config.type)}</span>
                         </div>
                     </div>
                     <div class="layer-meter"><div class="layer-meter-fill" data-meter="${layer.id}"></div></div>
@@ -1918,11 +2021,13 @@
                     </div>
                 `;
                 renderCredits();
+                updateTransportUI();
                 return;
             }
 
             container.innerHTML = activeLayers.map(l => renderLayerHTML(l)).join('');
             renderCredits();
+            updateTransportUI();
         }
 
         // Render skeleton cards immediately after LLM responds, before audio loads
@@ -1934,8 +2039,8 @@
                 return `
                     <div class="layer pending" data-pending-idx="${index}">
                         <div class="layer-header">
-                            <span class="layer-name">${cfg.query || sound.name || '…'}</span>
-                            <span class="layer-type">${cfg.type || '…'}</span>
+                            <span class="layer-name">${esc(cfg.query || sound.name || '…')}</span>
+                            <span class="layer-type">${esc(cfg.type || '…')}</span>
                         </div>
                         <div class="layer-pending-bar"><div class="pending-fill"></div></div>
                     </div>
@@ -2091,6 +2196,7 @@
 
         function stopScene() {
             generationId++; // cancel any in-progress generation
+            cancelSleepTimer();
             activeLayers.forEach(stopLayer);
             activeLayers = [];
             if (isPaused && audioContext) {
@@ -2158,16 +2264,7 @@
             }
             cancelSaveScene();
 
-            // Snapshot each active layer into a serialisable record
-            const layers = activeLayers.map(layer => ({
-                query:      layer.config.query,
-                type:       layer.config.type,
-                volume:     layer.config.volume,
-                interval:   layer.config.interval || null,
-                soundInfo:  layer.soundInfo,
-                previewUrl: layer.previewUrl,   // stored when loading — see generateScene
-                duration:   layer.duration || 0
-            }));
+            const layers = snapshotLayers();
 
             const scene = {
                 id:          Date.now(),
@@ -2184,11 +2281,12 @@
             showStatus(`Saved "${name}"`, 'success');
         }
 
-        async function playSavedScene(id) {
-            const scenes = loadSavedScenes();
-            const scene = scenes.find(s => s.id === id);
-            if (!scene) return;
+        function playSavedScene(id) {
+            const scene = loadSavedScenes().find(s => s.id === id);
+            if (scene) playSceneData(scene);
+        }
 
+        async function playSceneData(scene) {
             stopScene();
             initAudioContext();
 
@@ -2265,17 +2363,26 @@
             const container = document.getElementById('savedSceneList');
             const scenes = loadSavedScenes();
 
+            const sharedHTML = sharedScene ? `
+                <div class="saved-scene-item">
+                    <span class="saved-scene-name" title="${esc(sharedScene.description)}">🔗 Shared: ${esc(sharedScene.name)}</span>
+                    <span class="saved-scene-meta">${sharedScene.layers.length}L</span>
+                    <button class="scene-action-btn" onclick="playSharedScene()">▶ Play</button>
+                    <button class="scene-action-btn" onclick="saveSharedScene()" title="Keep in your saved scenes">+ Save</button>
+                    <button class="scene-action-btn delete" onclick="dismissSharedScene()">✕</button>
+                </div>` : '';
+
             if (scenes.length === 0) {
-                container.innerHTML = '<div class="no-saved-scenes">No saved scenes yet</div>';
+                container.innerHTML = sharedHTML + '<div class="no-saved-scenes">No saved scenes yet</div>';
                 return;
             }
 
-            container.innerHTML = scenes.map(scene => {
+            container.innerHTML = sharedHTML + scenes.map(scene => {
                 const layerCount = scene.layers.length;
                 const date = new Date(scene.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
                 return `
                     <div class="saved-scene-item">
-                        <span class="saved-scene-name" title="${scene.description}">${scene.name}</span>
+                        <span class="saved-scene-name" title="${esc(scene.description)}">${esc(scene.name)}</span>
                         <span class="saved-scene-meta">${layerCount}L · ${date}</span>
                         <button class="scene-action-btn" onclick="playSavedScene(${scene.id})">▶ Play</button>
                         <button class="scene-action-btn delete" onclick="deleteSavedScene(${scene.id})">✕</button>
@@ -2284,8 +2391,113 @@
             }).join('');
         }
 
+        // ── Sharing (#s=… URL hash) ──────────────────────────────────
+        // Scene -> compact JSON -> base64url. Doubles as an export path for localStorage-only scenes.
+        let sharedScene = null;
+
+        function b64urlEncode(str) {
+            const bytes = new TextEncoder().encode(str);
+            let bin = '';
+            bytes.forEach(b => bin += String.fromCharCode(b));
+            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+        function b64urlDecode(str) {
+            const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+            return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+        }
+
+        function encodeScene(description, layers) {
+            return b64urlEncode(JSON.stringify({
+                v: 1,
+                d: description,
+                l: layers.map(l => ({
+                    q: l.query, t: l.type, v: Math.round(l.volume * 100) / 100,
+                    i: l.interval || 0, u: l.previewUrl, x: Math.round(l.duration || 0),
+                    s: l.soundInfo ? [l.soundInfo.id, l.soundInfo.name, l.soundInfo.username, l.soundInfo.license] : 0
+                }))
+            }));
+        }
+
+        // Shared links are untrusted input: validate everything and only allow Freesound audio URLs.
+        function decodeScene(encoded) {
+            try {
+                const o = JSON.parse(b64urlDecode(encoded));
+                if (!o || o.v !== 1 || !Array.isArray(o.l)) return null;
+                const str = (x, n) => String(x ?? '').slice(0, n);
+                const layers = o.l.slice(0, 16).map(l => {
+                    const u = str(l.u, 300);
+                    if (!/^https:\/\/(cdn\.)?freesound\.org\//.test(u)) return null;
+                    const type = ['bed', 'mid', 'event'].includes(l.t) ? l.t : 'mid';
+                    const vol = Number(l.v);
+                    const iv = Array.isArray(l.i) && l.i.length === 2 && l.i.every(n => Number.isFinite(n))
+                        ? l.i.map(n => Math.min(600000, Math.max(1000, n))) : null;
+                    return {
+                        query: str(l.q, 120), type,
+                        volume: Number.isFinite(vol) ? Math.min(1, Math.max(0, vol)) : 0.5,
+                        interval: iv, previewUrl: u, duration: Math.max(0, Number(l.x) || 0),
+                        soundInfo: Array.isArray(l.s)
+                            ? { id: str(l.s[0], 20), name: str(l.s[1], 120), username: str(l.s[2], 60), license: str(l.s[3], 200) }
+                            : null
+                    };
+                }).filter(Boolean);
+                if (layers.length === 0) return null;
+                const description = str(o.d, 1000);
+                return { name: description.slice(0, 40) || 'Shared scene', description, layers };
+            } catch { return null; }
+        }
+
+        function snapshotLayers() {
+            return activeLayers.map(layer => ({
+                query: layer.config.query, type: layer.config.type, volume: layer.config.volume,
+                interval: layer.config.interval || null, soundInfo: layer.soundInfo,
+                previewUrl: layer.previewUrl, duration: layer.duration || 0
+            }));
+        }
+
+        async function shareScene() {
+            if (activeLayers.length === 0) return;
+            const hash = '#s=' + encodeScene(document.getElementById('sceneDescription').value.trim(), snapshotLayers());
+            const url = location.origin + location.pathname + hash;
+            try {
+                await navigator.clipboard.writeText(url);
+                showStatus('Link copied to clipboard', 'success');
+            } catch {
+                window.prompt('Copy this link to share the scene:', url);
+            }
+            history.replaceState(null, '', hash);
+        }
+
+        function loadSharedFromHash() {
+            const m = location.hash.match(/^#s=([A-Za-z0-9_-]+)$/);
+            if (!m) return;
+            const scene = decodeScene(m[1]);
+            if (!scene) { showStatus('That shared link could not be read', 'error'); return; }
+            sharedScene = scene;
+            document.getElementById('sceneDescription').value = scene.description;
+            renderSavedScenes();
+            showStatus('Shared scene ready. Press Play to listen.', 'info');
+        }
+        function playSharedScene() { if (sharedScene) playSceneData(sharedScene); }
+        function dismissSharedScene() {
+            sharedScene = null;
+            history.replaceState(null, '', location.pathname + location.search);
+            renderSavedScenes();
+        }
+        function saveSharedScene() {
+            if (!sharedScene) return;
+            const scenes = loadSavedScenes();
+            scenes.unshift({ id: Date.now(), name: sharedScene.name, description: sharedScene.description,
+                             savedAt: new Date().toISOString(), layers: sharedScene.layers });
+            persistSavedScenes(scenes);
+            sharedScene = null;
+            renderSavedScenes();
+            showStatus('Saved to your scenes', 'success');
+        }
+        window.addEventListener('hashchange', loadSharedFromHash);
+
         // Render saved scenes on page load
         renderSavedScenes();
+        loadSharedFromHash();
         initMasterUI();
     </script>
 </body>
