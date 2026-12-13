@@ -11,7 +11,7 @@ echo "⏰ Timestamp: $TIMESTAMP"
 echo ""
 
 # Upload HTML with no-cache headers
-echo "📤 Uploading ambient-mixer.html..."
+echo "📤 Uploading index.html..."
 aws s3 cp index.html s3://$BUCKET_NAME/index.html \
   --cache-control "max-age=0, no-cache, must-revalidate" \
   --content-type "text/html" \

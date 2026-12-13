@@ -49,7 +49,7 @@ The backend will run on `http://localhost:3001`
 
 ### 3. Frontend Setup
 
-Simply open `ambient-mixer.html` in your browser. It will connect to your local backend.
+Simply open `index.html` in your browser. It will connect to your local backend.
 
 **For local testing:**
 - Just open the HTML file directly in your browser
@@ -63,7 +63,7 @@ Simply open `ambient-mixer.html` in your browser. It will connect to your local 
 
 1. Create S3 bucket (e.g., `where.makesitgood.net`)
 2. Enable static website hosting in bucket Properties
-3. Set index document to `ambient-mixer.html`
+3. Set index document to `index.html`
 4. Make bucket public and add this bucket policy:
 
 ```json
@@ -107,7 +107,7 @@ The deploy script:
 
 If you deploy the backend to a cloud server:
 
-1. Edit `ambient-mixer.html` and change:
+1. Edit `index.html` and change:
    ```javascript
    const API_BASE_URL = 'http://localhost:3001/api';
    ```
@@ -130,7 +130,7 @@ For better performance and HTTPS, add CloudFront distribution pointing to your S
 ## Usage
 
 1. Start the backend server (`npm start`)
-2. Open `ambient-mixer.html` in your browser (or visit your S3 URL)
+2. Open `index.html` in your browser (or visit your S3 URL)
 3. Click a preset or write your own scene description
 4. Click "Generate Scene"
 5. Adjust individual layer volumes as desired

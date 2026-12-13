@@ -10,8 +10,8 @@
     "tags:sample": "node tag-sampler.js",
     "tags:update": "node update-tags.js",
     "tags:build": "npm run tags:scrape && npm run tags:sample",
-    "concepts:generate": "node generate-concept-mappings.js",
-    "prompt:build": "node build-llm-prompt.js"
+    "tags:snowball": "node tag-snowball.js",
+    "tags:prune": "node tag-prune.js"
   },
   "keywords": [
     "ambient",
@@ -23,11 +23,11 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "express": "^4.18.2",
+    "better-sqlite3": "^13.0.3",
     "cors": "^2.8.5",
-    "node-fetch": "^2.7.0",
     "dotenv": "^16.3.1",
-    "better-sqlite3": "^9.4.3"
+    "express": "^4.18.2",
+    "node-fetch": "^2.7.0"
   },
   "devDependencies": {
     "nodemon": "^3.0.1"

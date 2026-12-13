@@ -77,10 +77,10 @@ const SEARCH_TERMS = [
     'field-recording', 'soundscape'
 ];
 
-async function searchFreesound(query, pageSize = 15, page = 1, retryCount = 0) {
+async function searchFreesound(query, pageSize = 15, page = 1, retryCount = 0, extraParams = '') {
     await rateLimit();
     
-    const url = `${FREESOUND_API_BASE}/search/text/?query=${encodeURIComponent(query)}&fields=id,name,tags,category,subcategory&page_size=${pageSize}&page=${page}&token=${API_KEY}`;
+    const url = `${FREESOUND_API_BASE}/search/text/?query=${encodeURIComponent(query)}&fields=id,name,tags,category,subcategory&page_size=${pageSize}&page=${page}${extraParams}&token=${API_KEY}`;
     
     try {
         const response = await fetch(url);
@@ -96,7 +96,7 @@ async function searchFreesound(query, pageSize = 15, page = 1, retryCount = 0) {
             console.log(`  ⚠️  Rate limited (429). Retry ${retryCount + 1}/${RATE_LIMIT.MAX_RETRIES} after ${backoffTime/1000}s...`);
             
             await new Promise(resolve => setTimeout(resolve, backoffTime));
-            return searchFreesound(query, pageSize, page, retryCount + 1);
+            return searchFreesound(query, pageSize, page, retryCount + 1, extraParams);
         }
         
         if (!response.ok) {
@@ -114,7 +114,7 @@ async function searchFreesound(query, pageSize = 15, page = 1, retryCount = 0) {
             const backoffTime = RATE_LIMIT.INITIAL_BACKOFF * Math.pow(2, retryCount);
             console.log(`  🔄 Network error. Retrying after ${backoffTime/1000}s...`);
             await new Promise(resolve => setTimeout(resolve, backoffTime));
-            return searchFreesound(query, pageSize, page, retryCount + 1);
+            return searchFreesound(query, pageSize, page, retryCount + 1, extraParams);
         }
         
         return [];
@@ -296,4 +296,4 @@ if (require.main === module) {
     main().catch(console.error);
 }
 
-module.exports = { sampleSearchTerm };
+module.exports = { sampleSearchTerm, searchFreesound };

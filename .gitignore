@@ -3,3 +3,9 @@ node_modules/
 .DS_Store
 *.log
 npm-debug.log*
+.venv/
+stage1/output/
+stage1/models/
+__pycache__/
+data/
+backups/

@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const fetch = require('node-fetch');
 const { promptBuilder } = require('./prompt-builder');
+const { chatJSON, warmUp, MODEL } = require('./llm');
 const dbModule = require('./db');
 require('dotenv').config();
 
@@ -14,6 +15,11 @@ const PORT = process.env.PORT || 3001;
     try {
         await promptBuilder.initialize();
         console.log('Prompt builder initialized');
+        // Load the model and cache the big system prompt now, so no user waits ~100s for it
+        console.log('🔥 Warming up LLM (first run after a tag change can take a couple of minutes)...');
+        warmUp(promptBuilder.systemPrompt).then(sec => {
+            if (sec !== null) console.log(`🔥 LLM warm in ${sec}s`);
+        });
     } catch (error) {
         console.error('Prompt builder failed to initialize — LLM scene generation will not work:', error.message);
     }
@@ -68,96 +74,47 @@ app.get('/api/search', async (req, res) => {
             console.log(`   ⚡ Steering away from ${rejectedQueries.length} rejected queries`);
         }
 
-        const prompt = promptBuilder.buildMaximalPrompt(query, rejectedQueries);
-
-        const ollamaResponse = await fetch('http://localhost:11434/api/generate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                model: 'mistral:7b',
-                prompt,
-                stream: false,
-                options: { temperature: 0.7, num_ctx: 32768 }
-            })
-        });
-
-        if (!ollamaResponse.ok) {
-            console.log(`   ⚠️  Ollama error, falling back to simple search`);
-            return simpleSearch(query, apiKey, res);
-        }
-
-        const data = await ollamaResponse.json();
-        console.log(`   ✅ LLM responded in ${Math.round(data.total_duration / 1e9)}s`);
-
         let layers;
         try {
-            let cleaned = data.response.trim().replace(/```json\n?|\n?```/g, '');
-            const first = cleaned.indexOf('[');
-            const last = cleaned.lastIndexOf(']');
-            if (first !== -1 && last !== -1) cleaned = cleaned.substring(first, last + 1);
-            layers = JSON.parse(cleaned);
+            const { data, seconds } = await chatJSON(promptBuilder.buildRequest(query, rejectedQueries));
+            console.log(`   ✅ LLM (${MODEL}) responded in ${seconds}s`);
+            layers = data;
 
-            const hasbed   = layers.some(l => l.type === 'bed');
-            const hasMid   = layers.some(l => l.type === 'mid');
-            const hasEvent = layers.some(l => l.type === 'event');
-
-            if (!hasbed || !hasMid || !hasEvent) {
-                const missingTypes = [
-                    ...(!hasbed   ? ['bed']   : []),
-                    ...(!hasMid   ? ['mid']   : []),
-                    ...(!hasEvent ? ['event'] : []),
-                ];
+            const missingTypes = ['bed', 'mid', 'event'].filter(t => !layers.some(l => l.type === t));
+            if (missingTypes.length > 0) {
                 console.log(`   🔄 Requesting missing types: ${missingTypes.join(', ')}`);
                 const extra = await requestMissingLayers(query, missingTypes);
                 if (extra?.length > 0) layers = layers.concat(extra);
             }
-        } catch {
-            console.error('   ❌ Failed to parse LLM response, falling back to simple search');
+        } catch (error) {
+            console.error(`   ❌ LLM failed (${error.message}), falling back to simple search`);
             return simpleSearch(query, apiKey, res);
         }
 
         console.log(`   🔍 Searching Freesound for ${layers.length} layers in parallel...`);
 
-        // Fetch all layers in parallel
-        const layerSearchResults = await Promise.allSettled(
-            layers.map(async layer => {
-                const searchQuery = layer.query;
-                const blacklist = dbModule.getBlacklistedSoundIds({
-                    clientIp,
-                    sceneQuery: query,
-                    layerQuery: searchQuery,
-                });
+        const searchAll = async layerList => {
+            const settled = await Promise.allSettled(layerList.map(layer => searchLayer(layer, apiKey, clientIp, query)));
+            return settled.map(r => (r.status === 'fulfilled' ? r.value : null));
+        };
 
-                const freesoundUrl = `https://freesound.org/apiv2/search/text/?query=${encodeURIComponent(searchQuery)}&filter=duration:[5 TO 300]&fields=id,name,previews,duration,username&page_size=5&token=${apiKey}`;
-                const searchResponse = await fetch(freesoundUrl);
-                if (!searchResponse.ok) return null;
+        const firstPass = await searchAll(layers);
+        let results = firstPass.filter(Boolean);
 
-                const searchData = await searchResponse.json();
-                const cleanResults = (searchData.results || []).filter(s => !blacklist.has(s.id));
+        // Layers that found nothing get one chance to be replaced by the LLM
+        const failedLayers = layers.filter((_, i) => !firstPass[i]);
+        if (failedLayers.length > 0) {
+            console.log(`   🔄 ${failedLayers.length} layer(s) found no sounds, asking LLM for replacements`);
+            try {
+                const { data } = await chatJSON(promptBuilder.buildReplacementRequest(query, failedLayers));
+                const replacements = (Array.isArray(data) ? data : []).filter(l => failedLayers.some(f => f.type === l.type));
+                results = results.concat((await searchAll(replacements)).filter(Boolean));
+            } catch (error) {
+                console.error(`   ⚠️  Replacement request failed: ${error.message}`);
+            }
+        }
 
-                if (cleanResults.length > 0) {
-                    const sound = cleanResults[0];
-                    sound._layer = { type: layer.type, query: layer.query, volume: layer.volume, interval: layer.interval };
-                    sound._upvotes = dbModule.getSoundUpvoteInfo(clientIp, sound.id);
-                    const filtered = blacklist.size > 0 ? ` (filtered ${blacklist.size} blacklisted)` : '';
-                    console.log(`   ✓ "${searchQuery}": sound ${sound.id}${filtered}`);
-                    return sound;
-                }
-
-                if (searchData.results?.length > 0) {
-                    console.log(`   ⚠️  "${searchQuery}": all results blacklisted`);
-                } else {
-                    console.log(`   ⚠️  "${searchQuery}": 0 results`);
-                }
-                return null;
-            })
-        );
-
-        const results = layerSearchResults
-            .filter(r => r.status === 'fulfilled' && r.value !== null)
-            .map(r => r.value);
-
-        console.log(`   ✅ ${results.length}/${layers.length} sounds found in ${Date.now() - startTime}ms`);
+        console.log(`   ✅ ${results.length}/${layers.length} layers have sounds (${Date.now() - startTime}ms)`);
 
         return res.json({ results, count: results.length, query, generated_by_llm: true });
 
@@ -167,49 +124,59 @@ app.get('/api/search', async (req, res) => {
     }
 });
 
-// Helper: request specific missing layer types from the LLM
+// Helper: request specific missing layer types from the LLM (same cached system prompt)
 async function requestMissingLayers(sceneDescription, missingTypes) {
-    const typeDescriptions = {
-        bed:   'a constant background loop sound',
-        mid:   'a semi-regular atmospheric sound',
-        event: 'an occasional punctuation sound with random timing'
-    };
-    const typeExamples = {
-        bed:   '{"type":"bed","query":"rain steady","tags":"rain weather","category":"Sound effects > Natural elements and explosions","volume":0.6}',
-        mid:   '{"type":"mid","query":"birds chirping","tags":"birds nature","category":"Sound effects > Animals","volume":0.4}',
-        event: '{"type":"event","query":"door slam","tags":"door slam","category":"Sound effects > Objects / House appliances","volume":0.3,"interval":[20000,60000]}'
-    };
-
-    const prompt = `For the scene "${sceneDescription}", generate ONLY the following missing layer types:
-${missingTypes.map(t => `- ${t}: ${typeDescriptions[t]}`).join('\n')}
-
-Return ONLY a JSON array with ${missingTypes.length} layer(s). Examples:
-${missingTypes.map(t => typeExamples[t]).join('\n')}
-
-OUTPUT (JSON array only):`;
-
     try {
-        const ollamaResponse = await fetch('http://localhost:11434/api/generate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                model: 'mistral:7b',
-                prompt,
-                stream: false,
-                options: { temperature: 0.7, num_ctx: 8192 }
-            })
-        });
-
-        if (!ollamaResponse.ok) return null;
-
-        const data = await ollamaResponse.json();
-        const cleaned = data.response.trim().replace(/```json\n?|\n?```/g, '');
-        const layers = JSON.parse(cleaned);
-        return Array.isArray(layers) ? layers.filter(l => missingTypes.includes(l.type)) : null;
+        const { data } = await chatJSON(promptBuilder.buildMissingRequest(sceneDescription, missingTypes));
+        return Array.isArray(data) ? data.filter(l => missingTypes.includes(l.type)) : null;
     } catch (error) {
         console.error('Error requesting missing layers:', error.message);
         return null;
     }
+}
+
+// A ladder of increasingly broad Freesound searches for one layer. Tag filters are ANDed,
+// so more tags = fewer sounds (4 tags often returned 0). Tags the LLM invented are ignored.
+const MIN_RESULTS_FOR_TAG_FILTER = 5;
+
+async function searchLayer(layer, apiKey, clientIp, sceneQuery) {
+    const blacklist = dbModule.getBlacklistedSoundIds({ clientIp, sceneQuery, layerQuery: layer.query });
+    const tags = promptBuilder.validTags(layer.tags);
+
+    const rungs = [];
+    if (tags.length >= 2) rungs.push({ name: 'query+2 tags', tags: tags.slice(0, 2) });
+    if (tags.length >= 1) rungs.push({ name: 'query+1 tag', tags: tags.slice(0, 1) });
+    rungs.push({ name: 'query only', tags: [] });
+
+    let narrowFallback = null; // a narrow-rung result, kept in case broader rungs find nothing
+    for (const [i, rung] of rungs.entries()) {
+        const filter = ['duration:[5 TO 300]', ...rung.tags.map(t => `tag:"${t}"`)].join(' ');
+        const url = `https://freesound.org/apiv2/search/text/?query=${encodeURIComponent(layer.query)}&filter=${encodeURIComponent(filter)}&fields=id,name,previews,duration,username&page_size=5&token=${apiKey}`;
+        const response = await fetch(url);
+        if (!response.ok) continue;
+
+        const data = await response.json();
+        const clean = (data.results || []).filter(s => !blacklist.has(s.id));
+        if (clean.length === 0) continue;
+
+        const isLast = i === rungs.length - 1;
+        if (data.count >= MIN_RESULTS_FOR_TAG_FILTER || isLast) {
+            return finishLayerSound(clean[0], layer, rung.name, blacklist, clientIp);
+        }
+        if (!narrowFallback) narrowFallback = { sound: clean[0], rung: rung.name };
+    }
+
+    if (narrowFallback) return finishLayerSound(narrowFallback.sound, layer, narrowFallback.rung, blacklist, clientIp);
+    console.log(`   ⚠️  "${layer.query}": no usable results`);
+    return null;
+}
+
+function finishLayerSound(sound, layer, rungName, blacklist, clientIp) {
+    sound._layer = { type: layer.type, query: layer.query, volume: layer.volume, interval: layer.interval };
+    sound._upvotes = dbModule.getSoundUpvoteInfo(clientIp, sound.id);
+    const filtered = blacklist.size > 0 ? ` (filtered ${blacklist.size} blacklisted)` : '';
+    console.log(`   ✓ "${layer.query}": sound ${sound.id} via ${rungName}${filtered}`);
+    return sound;
 }
 
 // Helper: direct Freesound search (no LLM)
@@ -274,33 +241,10 @@ app.post('/api/generate-scene-local', async (req, res) => {
         const { description } = req.body;
         if (!description) return res.status(400).json({ error: 'Description required' });
 
-        const prompt = promptBuilder.buildMaximalPrompt(description);
         console.log(`\n🤖 Generating scene: "${description}"`);
 
-        const ollamaResponse = await fetch('http://localhost:11434/api/generate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                model: 'mistral:7b',
-                prompt,
-                stream: false,
-                options: { temperature: 0.7, num_ctx: 32768 }
-            })
-        });
-
-        if (!ollamaResponse.ok) throw new Error(`Ollama error: ${ollamaResponse.status}`);
-
-        const data = await ollamaResponse.json();
-        console.log(`   ✅ Generated in ${Math.round(data.total_duration / 1e9)}s`);
-
-        let layers;
-        try {
-            const cleaned = data.response.trim().replace(/```json\n?|\n?```/g, '');
-            layers = JSON.parse(cleaned);
-        } catch {
-            console.error('Failed to parse LLM response');
-            return res.status(500).json({ error: 'LLM returned invalid JSON', raw_response: data.response });
-        }
+        const { data: layers, seconds } = await chatJSON(promptBuilder.buildRequest(description));
+        console.log(`   ✅ Generated in ${seconds}s`);
 
         res.json({ layers });
     } catch (error) {

@@ -1,86 +1,147 @@
 // prompt-builder.js
-// Builds maximal context prompts for local LLM with all tag data
+// Builds the prompt for the local LLM, split in two messages:
+//   system: everything static (rules, the whole tag vocabulary, examples)  -> Ollama can cache this prefix
+//   user:   the scene description + any rejected queries   -> changes every request
+// Keeping the per-request text out of the system message is what makes caching work.
 
 const fs = require('fs');
+const { buildLayerSchema } = require('./llm');
+
+// Top-level categories that make sense for an ambient mixer
+const ALLOWED_TOP_LEVEL = ['Soundscapes', 'Sound effects', 'Speech'];
 
 class PromptBuilder {
     constructor() {
         this.tagData = null;
-        this.conceptData = null;
-        this.basePrompt = null;
+        this.systemPrompt = null;
+        this.layerSchema = null;
     }
-    
-    // Load all data files at startup
+
+    // Load data files at startup
     async initialize() {
         try {
             this.tagData = JSON.parse(fs.readFileSync('./freesound-tags.json', 'utf-8'));
-            this.conceptData = JSON.parse(fs.readFileSync('./concept-mappings-generated.json', 'utf-8'));
-            this.basePrompt = fs.readFileSync('./freesound-query-prompt-production.txt', 'utf-8');
-            
             console.log('✅ Prompt builder initialized');
-            console.log(`   - ${this.tagData.total_tags} tags loaded`);
-            console.log(`   - ${Object.keys(this.conceptData.concepts).length} concepts loaded`);
+            console.log(`   - ${Object.keys(this.tagData.tags).length} tags loaded`);
         } catch (error) {
             console.error('❌ Failed to load prompt data:', error.message);
             throw error;
         }
+
+        this.systemPrompt = this.buildSystemPrompt();
+        this.layerSchema = buildLayerSchema(this.getCategories());
     }
-    
-    // Build minimal prompt (just the basics)
-    buildMinimalPrompt(userDescription) {
-        return `${this.basePrompt}
 
-User query: ${userDescription}
-
-Output JSON only:`;
+    // Category strings the LLM may use, taken from the tag data so they stay valid
+    getCategories() {
+        const cats = new Set(['Speech > Conversation / Crowd']);
+        for (const entry of Object.values(this.tagData.tags)) {
+            for (const cat of entry.categories || []) {
+                if (ALLOWED_TOP_LEVEL.includes(cat.split(' > ')[0])) cats.add(cat);
+            }
+        }
+        return [...cats].sort();
     }
-    
-    // Build maximal prompt (everything!)
-    // rejectedQueries: optional array of layer_query strings the user has downvoted
-    // on this scene — the LLM will be told to avoid these search angles.
-    buildMaximalPrompt(userDescription, rejectedQueries = []) {
-        // Get top 500 tags - more focused list
-        const topTags = Object.entries(this.tagData.tags)
-            .sort((a, b) => b[1].count - a[1].count)
-            .slice(0, 500)
-            .map(([tag]) => tag)
-            .join(', ');
 
-        // Build the rejection section only when we have data to work with.
-        // Keeping this out of the prompt entirely when empty avoids confusing the LLM.
-        const rejectionSection = rejectedQueries.length > 0 ? `
-# PREVIOUS ATTEMPTS — DO NOT REPEAT
-The following search queries were already tried for this scene and rejected by the user.
-You MUST use completely different search angles for any layer that would naturally use these terms:
+    // The whole tag vocabulary, grouped by (first-listed) category so related sounds sit together.
+    // The model must only pick tags from here, so it knows what Freesound can actually deliver.
+    buildTagMenu() {
+        const groups = {};
+        for (const [tag, entry] of Object.entries(this.tagData.tags)) {
+            const group = (entry.categories && entry.categories[0]) || 'Uncategorized';
+            (groups[group] = groups[group] || []).push(tag);
+        }
+        return Object.entries(groups)
+            .sort((a, b) => b[1].length - a[1].length)
+            .map(([group, tags]) => `## ${group}\n${tags.sort().join(', ')}`)
+            .join('\n\n');
+    }
 
-${rejectedQueries.map(q => `- "${q}"`).join('\n')}
+    // Keeps only the tags that exist in our corpus (lowercased, deduplicated, order preserved)
+    validTags(tagString) {
+        const seen = new Set();
+        return String(tagString || '')
+            .toLowerCase()
+            .split(/[\s,]+/)
+            .filter(t => t && this.tagData.tags[t] && !seen.has(t) && seen.add(t));
+    }
 
-Find alternative approaches. For example, if "rain steady" was rejected, try "rainfall ambient"
-or "precipitation loop" or rethink whether that layer is even the right fit for this scene.
-` : '';
-        
+    // Static part: identical for every request until the tag data changes.
+    // ~16k tokens; Ollama caches it, so only the first request after a restart is slow.
+    buildSystemPrompt() {
         return `You are a sound designer creating layered ambient scenes for Freesound.org.
 
 # YOUR TASK
-Generate 4-6 sound layers that create the scene: "${userDescription}"
+Given a scene description, generate 4-6 sound layers that create the scene.
 
 # LAYER TYPES (you MUST use all three types)
 - **bed** (1-2 layers): Constant background loops (rain, traffic, ocean, wind)
-- **mid** (2-3 layers): Semi-regular atmospheric sounds (birds, people talking, distant activity)  
+- **mid** (2-3 layers): Semi-regular atmospheric sounds (birds, people talking, distant activity)
 - **event** (1-2 layers): Occasional punctuation (door slam, car horn, footsteps passing)
 
 # RULES
 1. Generate MINIMUM 4 layers, MAXIMUM 6 layers
 2. MUST include at least ONE of each type (bed, mid, event)
 3. Each query must be 2-3 words maximum
-4. Use ONLY tags from the list below
-5. DO NOT combine multiple concepts in one query (bad: "paris cafe rain", good: "rain steady" + "cafe ambience")
-6. Events should have intervals between 10-90 seconds
-${rejectionSection}
-# AVAILABLE TAGS
-${topTags}
+4. The "tags" field holds 2-4 tags copied EXACTLY from the tag list below, most specific first.
+   The list is everything Freesound can deliver, so only plan sounds you can describe with it.
+5. Write the query from those tags. Pick the tags that best fit the scene, not just the most common.
+6. DO NOT combine multiple concepts in one query (bad: "paris cafe rain", good: "rain steady" + "cafe ambience")
+7. Events should have intervals between 10-90 seconds
 
-# EXAMPLES
+# AVAILABLE TAGS (grouped by category)
+${this.buildTagMenu()}
+
+${EXAMPLES}`;
+    }
+
+    // Per-request part. rejectedQueries: layer queries the user already downvoted for this scene.
+    buildUserMessage(userDescription, rejectedQueries = []) {
+        const rejection = rejectedQueries.length > 0 ? `
+
+# PREVIOUS ATTEMPTS — DO NOT REPEAT
+These search queries were already tried for this scene and rejected by the user.
+Use completely different search angles for any layer that would naturally use these terms:
+
+${rejectedQueries.map(q => `- "${q}"`).join('\n')}
+
+For example, if "rain steady" was rejected, try "rainfall ambient" or "precipitation loop",
+or rethink whether that layer is the right fit for this scene.` : '';
+
+        return `Scene: ${userDescription}${rejection}`;
+    }
+
+    // Request for just the layer types the first answer left out. Same system prompt as
+    // buildRequest so the cached prefix is reused.
+    buildMissingRequest(userDescription, missingTypes) {
+        return {
+            system: this.systemPrompt,
+            user: `Scene: ${userDescription}\n\nThe layers so far are missing these types: ${missingTypes.join(', ')}.\nGenerate exactly ${missingTypes.length} layer(s), one of each missing type.`,
+            schema: buildLayerSchema(this.getCategories(), { minItems: missingTypes.length, maxItems: missingTypes.length })
+        };
+    }
+
+    // Request to replace layers whose search returned no Freesound sounds.
+    buildReplacementRequest(userDescription, failedLayers) {
+        const list = failedLayers.map(l => `- ${l.type}: "${l.query}" (tags: ${l.tags})`).join('\n');
+        return {
+            system: this.systemPrompt,
+            user: `Scene: ${userDescription}\n\nThese layers found no usable sounds on Freesound:\n${list}\n\nReplace each with a different layer of the same type, using different tags from the list. Generate exactly ${failedLayers.length} layer(s).`,
+            schema: buildLayerSchema(this.getCategories(), { minItems: failedLayers.length, maxItems: failedLayers.length })
+        };
+    }
+
+    // Returns what llm.chatJSON needs
+    buildRequest(userDescription, rejectedQueries = []) {
+        return {
+            system: this.systemPrompt,
+            user: this.buildUserMessage(userDescription, rejectedQueries),
+            schema: this.layerSchema
+        };
+    }
+}
+
+const EXAMPLES = `# EXAMPLES
 
 Scene: "Rainy cafe in Paris"
 OUTPUT:
@@ -157,71 +218,7 @@ OUTPUT:
     "interval": [20000, 60000]
   }
 ]
-
-# YOUR SCENE
-Scene: ${userDescription}
-
-CRITICAL: Return ONLY the JSON array. Do NOT include ANY explanatory text before or after.
-OUTPUT (valid JSON array starting with [ and ending with ]):`;
-    }
-    
-    getTagsByCategory() {
-        const categoryMap = {};
-        
-        Object.entries(this.tagData.tags).forEach(([tag, data]) => {
-            data.categories.forEach(cat => {
-                if (!categoryMap[cat]) categoryMap[cat] = [];
-                categoryMap[cat].push({ tag, count: data.count });
-            });
-        });
-        
-        // Format for prompt - top 20 per category
-        let output = '';
-        Object.entries(categoryMap)
-            .sort((a, b) => b[1].length - a[1].length) // Most populated first
-            .slice(0, 15) // Top 15 categories
-            .forEach(([category, tags]) => {
-                const topTags = tags
-                    .sort((a, b) => b.count - a.count)
-                    .slice(0, 20)
-                    .map(t => t.tag)
-                    .join(', ');
-                output += `**${category}:**\n${topTags}\n\n`;
-            });
-        
-        return output;
-    }
-    
-    formatConceptMappings() {
-        let output = '';
-        
-        // Just show the most useful concepts
-        const usefulConcepts = Object.entries(this.conceptData.concepts)
-            .filter(([_, data]) => data.primary_count >= 5) // Only common ones
-            .slice(0, 50); // Top 50
-        
-        usefulConcepts.forEach(([concept, data]) => {
-            const alts = data.alternative_tags
-                .map(t => t.tag)
-                .slice(0, 3)
-                .join(', ');
-            output += `- **${concept}**: ${data.primary_tag} (${data.primary_count}x)`;
-            if (alts) output += ` | alt: ${alts}`;
-            output += '\n';
-        });
-        
-        return output;
-    }
-    
-    // Get prompt stats
-    getStats(prompt) {
-        return {
-            characters: prompt.length,
-            tokens: Math.round(prompt.length / 4), // Rough estimate
-            lines: prompt.split('\n').length
-        };
-    }
-}
+`;
 
 // Singleton instance
 const promptBuilder = new PromptBuilder();
