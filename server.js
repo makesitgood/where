@@ -79,13 +79,8 @@ app.get('/api/search', async (req, res) => {
             return out.status(400).json({ error: 'Query parameter required' });
         }
 
-        // Detect scene description vs simple search
-        const isSceneDescription = query.split(' ').length >= 4 ||
-            /\b(in|at|on|with|during|while)\b/i.test(query);
-
-        if (!isSceneDescription) {
-            return simpleSearch(query, apiKey, out);
-        }
+        // Every query is treated as a scene, even a single word ("tokyo" becomes a Tokyo soundscape).
+        // simpleSearch is only the fallback below, if the LLM fails.
 
         console.log(`\n🎬 Scene: "${query}"`);
 
@@ -176,6 +171,13 @@ async function requestMissingLayers(sceneDescription, missingTypes) {
 // so more tags = fewer sounds (4 tags often returned 0). Tags the LLM invented are ignored.
 const MIN_RESULTS_FOR_TAG_FILTER = 5;
 
+// Freesound ranks the same query identically every time, so always taking result #1 gave the
+// same sounds for the same layer. Pick randomly among the top few, favouring the best ranked.
+function pickVaried(sounds) {
+    const pool = sounds.slice(0, 8);
+    return pool[Math.floor(Math.pow(Math.random(), 1.5) * pool.length)];
+}
+
 async function searchLayer(layer, apiKey, clientIp, sceneQuery) {
     const blacklist = dbModule.getBlacklistedSoundIds({ clientIp, sceneQuery, layerQuery: layer.query });
     const tags = promptBuilder.validTags(layer.tags);
@@ -187,8 +189,9 @@ async function searchLayer(layer, apiKey, clientIp, sceneQuery) {
 
     let narrowFallback = null; // a narrow-rung result, kept in case broader rungs find nothing
     for (const [i, rung] of rungs.entries()) {
-        const filter = ['duration:[5 TO 300]', ...rung.tags.map(t => `tag:"${t}"`)].join(' ');
-        const url = `https://freesound.org/apiv2/search/text/?query=${encodeURIComponent(layer.query)}&filter=${encodeURIComponent(filter)}&fields=id,name,previews,duration,username,license&page_size=5&token=${apiKey}`;
+        const duration = layer.type === 'event' ? '[1 TO 15]' : '[5 TO 300]';   // events are one-shot sounds, not 25s of clinking
+        const filter = [`duration:${duration}`, ...rung.tags.map(t => `tag:"${t}"`)].join(' ');
+        const url = `https://freesound.org/apiv2/search/text/?query=${encodeURIComponent(layer.query)}&filter=${encodeURIComponent(filter)}&fields=id,name,previews,duration,username,license&page_size=15&token=${apiKey}`;
         const response = await fetch(url);
         if (!response.ok) continue;
 
@@ -198,9 +201,9 @@ async function searchLayer(layer, apiKey, clientIp, sceneQuery) {
 
         const isLast = i === rungs.length - 1;
         if (data.count >= MIN_RESULTS_FOR_TAG_FILTER || isLast) {
-            return finishLayerSound(clean[0], layer, rung.name, blacklist, clientIp);
+            return finishLayerSound(pickVaried(clean), layer, rung.name, blacklist, clientIp);
         }
-        if (!narrowFallback) narrowFallback = { sound: clean[0], rung: rung.name };
+        if (!narrowFallback) narrowFallback = { sound: pickVaried(clean), rung: rung.name };
     }
 
     if (narrowFallback) return finishLayerSound(narrowFallback.sound, layer, narrowFallback.rung, blacklist, clientIp);

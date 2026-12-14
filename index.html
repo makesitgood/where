@@ -2020,8 +2020,12 @@
             clearTimeout(layer.eventTimeout);
             if (delay === undefined) {
                 const [minI, maxI] = layer.config.interval || [20000, 60000];
+                // The interval is silence between events, so add the length of what just played
+                // (capped by EVENT_MAX_DURATION, when it gets faded out anyway).
+                const played = Math.min((layer.lastEventLen || 0) * 1000, EVENT_MAX_DURATION);
                 delay = minI + Math.random() * (maxI - minI)
-                      + EVENT_MIN_GAP + Math.random() * (EVENT_MAX_GAP - EVENT_MIN_GAP);
+                      + EVENT_MIN_GAP + Math.random() * (EVENT_MAX_GAP - EVENT_MIN_GAP)
+                      + played;
             }
             layer.eventTimeout = setTimeout(() => {
                 if (!layer.isPlaying) return;
@@ -2038,6 +2042,7 @@
             const src = ctx.createBufferSource();
             src.buffer = pickEventBuffer(layer);
             src.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.06;      // ±6% pitch
+            layer.lastEventLen = src.buffer.duration / src.playbackRate.value;
 
             const g = ctx.createGain();
             g.gain.value = 0.7 + Math.random() * 0.35;                        // level jitter
@@ -2094,7 +2099,7 @@
                     const { sound } = await res.json();
                     layer.seenSoundIds.add(sound.id);
                     const previewUrl = sound.previews?.['preview-hq-mp3'];
-                    if (!previewUrl || (sound.duration || 0) > 60) continue;
+                    if (!previewUrl || (sound.duration || 0) > 20) continue;
                     const buf = await loadSound(previewUrl);
                     if (buf && layer.isPlaying) {
                         layer.pool.push(buf);
@@ -2341,13 +2346,20 @@
 
         async function recycleLayer(layerId) {
             const layer = activeLayers.find(l => l.id === layerId);
-            if (!layer || layer.locked) return;
+            if (!layer || layer.locked || layer.swapping) return;
 
-            const btn = document.querySelector(`[data-layer-id="${layerId}"] .recycle-btn`);
-            if (btn) { btn.classList.add('spinning'); btn.disabled = true; }
+            // The spinner lives on the layer (layer.swapping), not the button: renderLayers() rebuilds
+            // every card when any swap lands, which used to wipe the spinners of swaps still in flight.
+            const setBtn = on => {
+                const btn = document.querySelector(`[data-layer-id="${layerId}"] .recycle-btn`);
+                if (btn) { btn.classList.toggle('spinning', on); btn.disabled = on; }
+            };
+            layer.swapping = true;
+            setBtn(true);
 
             try {
                 const sound = await swapLayerSound(layer);
+                layer.swapping = false;
                 renderLayers();
                 showStatus(`Replaced with: ${sound.name}`, 'success');
             } catch (error) {
@@ -2355,7 +2367,8 @@
                 showStatus(error.message.startsWith('No fresh') || error.message.startsWith('Failed')
                     ? error.message : `Recycle failed: ${error.message}`, 'error');
             } finally {
-                if (btn) { btn.classList.remove('spinning'); btn.disabled = false; }
+                layer.swapping = false;
+                setBtn(false);
             }
         }
 
@@ -2363,8 +2376,9 @@
         let shuffling = false;
         async function shuffleUnlocked() {
             if (shuffling) return;
-            const targets = activeLayers.filter(l => !l.locked);
+            const targets = activeLayers.filter(l => !l.locked && !l.swapping);
             if (targets.length === 0) return;
+            targets.forEach(l => { l.swapping = true; });
             shuffling = true;
             updateTransportUI();
             document.querySelectorAll('.layer:not(.locked) .recycle-btn').forEach(b => {
@@ -2377,6 +2391,7 @@
                 while (queue.length) {
                     const layer = queue.shift();
                     try { await swapLayerSound(layer); } catch (e) { failed++; console.error('Shuffle error:', e); }
+                    layer.swapping = false;
                     showStatus(`Shuffling: ${++done} / ${targets.length}`, 'info');
                 }
             };
@@ -2407,7 +2422,7 @@
             const instruction = input.value.trim();
             if (!instruction || adjusting) return;
             if (activeLayers.length === 0) { showAdjustResult('Nothing is playing yet.', [], true); return; }
-            if (document.getElementById('generateBtn').disabled) { showAdjustResult('Wait for the scene to finish loading first.', [], true); return; }
+            if (document.getElementById('stopBtn').textContent === 'Cancel') { showAdjustResult('Wait for the scene to finish loading first.', [], true); return; }
 
             adjusting = true;
             input.disabled = true; btn.disabled = true; btn.textContent = 'Thinking…';
@@ -2579,8 +2594,8 @@
                                 title="${layer.locked ? 'Already locked' : 'Lock this sound'}" aria-label="${layer.locked ? 'Locked: ' : 'Lock '}${q}" ${layer.locked ? 'disabled' : ''}>${layer.locked ? '🔒 Locked' : '👍 Lock'}</button>
                             <button class="control-btn" onclick="rateLayer('${id}', 'down', event)"
                                 title="Bad sound" aria-label="Bad sound: ${q}, find another" ${layer.locked ? 'disabled' : ''}>👎 Bad</button>
-                            <button class="control-btn recycle-btn" onclick="recycleLayer('${id}')"
-                                title="${layer.locked ? 'Unlock to replace' : 'Try a different sound'}" aria-label="Swap sound: ${q}" ${layer.locked ? 'disabled' : ''}>♻️ Swap</button>
+                            <button class="control-btn recycle-btn${layer.swapping ? ' spinning' : ''}" onclick="recycleLayer('${id}')"
+                                title="${layer.locked ? 'Unlock to replace' : 'Try a different sound'}" aria-label="Swap sound: ${q}" ${layer.locked || layer.swapping ? 'disabled' : ''}>♻️ Swap</button>
                         </div>
                     </div>
                 </div>
@@ -2687,7 +2702,7 @@
                 audioContext.resume();
                 applyMaster();
             }
-            document.getElementById('generateBtn').disabled = true;
+            // Generate stays enabled: clicking it again cancels this run (generationId) and starts a new one.
             document.getElementById('stopBtn').disabled = false;
             document.getElementById('stopBtn').textContent = 'Cancel';
             showGeneratingState('Generating layer plan…');

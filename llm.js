@@ -20,7 +20,7 @@ const KEEP_ALIVE = process.env.OLLAMA_KEEP_ALIVE || '24h';
 const THINK = (process.env.OLLAMA_THINK || 'false') === 'false' ? false : process.env.OLLAMA_THINK;
 
 // Schema for the layer array. `categories` limits the category field to known values.
-function buildLayerSchema(categories, { minItems = 4, maxItems = 6 } = {}) {
+function buildLayerSchema(categories, { minItems = 4, maxItems = 8 } = {}) {
     return {
         type: 'array',
         minItems,

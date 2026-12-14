@@ -72,21 +72,39 @@ class PromptBuilder {
         return `You are a sound designer creating layered ambient scenes for Freesound.org.
 
 # YOUR TASK
-Given a scene description, generate 4-6 sound layers that create the scene.
+Given a scene description, generate 4-8 sound layers that create the scene.
 
 # LAYER TYPES (you MUST use all three types)
-- **bed** (1-2 layers): Constant background loops (rain, traffic, ocean, wind)
-- **mid** (2-3 layers): Semi-regular atmospheric sounds (birds, people talking, distant activity)
-- **event** (1-2 layers): Occasional punctuation (door slam, car horn, footsteps passing)
+- **bed** (1-3 layers): Constant background loops (rain, traffic, ocean, wind)
+- **mid** (1-4 layers): Semi-regular atmospheric sounds (birds, people talking, distant activity)
+- **event** (1-3 layers): Occasional punctuation (door slam, car horn, footsteps passing)
+
+# READING THE SCENE
+Split the description into three kinds of information and weight them in this order:
+1. NAMED SOUNDS: sounds the user lists outright ("chimes and beeps", "crowd chatter", "rain outside"). These are
+   requirements. Give each one its own layer, in the type that fits it, and build the query from the user's own
+   words ("chimes", "crowd chatter"). Never drop one, and never merge two into a single layer.
+2. PLACE AND SETTING: ("busy Tokyo arcade"). Carry the place into the search. Put the place word in the query of the
+   layer that best carries the location ("tokyo arcade", "japan street") whenever a matching tag such as tokyo,
+   japan or japanese exists; keep the tags for the kind of sound. Adjectives like "busy" or "quiet" set volume
+   and density, not extra layers.
+3. YOUR OWN ADDITIONS: only fill slots the named sounds leave open, with the one or two details a sound designer
+   would add (a distant shutter, a footstep). If the user named few sounds, be more inventive here; if they named
+   many, add little or nothing.
+Each named sound or setting element gets ONE layer. Do not spend two layers on the same idea (for example both
+"arcade beeps" and "game beeps"), and do not let your additions outnumber the user's named sounds.
+Where the user says "outside", "distant" or "muffled", keep that sound quieter (volume 0.2-0.35).
+Louder or more important sounds get higher volumes: the sound the user named first is usually the main one.
 
 # RULES
-1. Generate MINIMUM 4 layers, MAXIMUM 6 layers
+1. Generate MINIMUM 4 layers, MAXIMUM 8 layers. A short description needs only 4-5; a description that names many sounds needs one layer each, so use up to 8
 2. MUST include at least ONE of each type (bed, mid, event)
-3. Each query must be 2-3 words maximum
+3. Each query must be 2-3 words maximum, and should use the user's own words and place names where they have them
 4. The "tags" field holds 2-4 tags copied EXACTLY from the tag list below, most specific first.
    The list is everything Freesound can deliver, so only plan sounds you can describe with it.
 5. Write the query from those tags. Pick the tags that best fit the scene, not just the most common.
-6. DO NOT combine multiple concepts in one query (bad: "paris cafe rain", good: "rain steady" + "cafe ambience")
+6. One sound per query. Do not combine different sounds (bad: "cafe rain chatter", good: "rain steady" + "cafe ambience").
+   A place name may prefix the sound it describes ("tokyo arcade", "paris cafe").
 7. Events should have intervals between 10-90 seconds
 
 # AVAILABLE TAGS (grouped by category)
@@ -139,7 +157,7 @@ or rethink whether that layer is the right fit for this scene.` : '';
             const every = l.interval ? `, every ${Math.round(l.interval[0] / 1000)}-${Math.round(l.interval[1] / 1000)}s` : '';
             return `L${i + 1} [${l.type}] "${l.query}" volume ${l.volume.toFixed(2)}${every}${l.locked ? ' (locked)' : ''}`;
         }).join('\n');
-        const user = `ADJUSTMENT REQUEST. This is NOT a new scene: ignore the "4-6 layers" and "one of each type" rules for this request.
+        const user = `ADJUSTMENT REQUEST. This is NOT a new scene: ignore the "4-8 layers" and "one of each type" rules for this request.
 
 Scene: ${description || '(no description)'}
 
@@ -248,18 +266,19 @@ OUTPUT:
 ]
 
 Scene: "Busy Tokyo street at night"
+(No sounds named, so the place carries the scene and the designer adds the details.)
 OUTPUT:
 [
   {
     "type": "bed",
-    "query": "city traffic",
-    "tags": "traffic urban cars",
+    "query": "tokyo street",
+    "tags": "traffic urban city",
     "category": "Soundscapes > Urban",
     "volume": 0.7
   },
   {
     "type": "mid",
-    "query": "crowd street",
+    "query": "japanese crowd",
     "tags": "crowd people urban",
     "category": "Speech > Conversation / Crowd",
     "volume": 0.5
@@ -273,11 +292,54 @@ OUTPUT:
   },
   {
     "type": "event",
-    "query": "car horn",
-    "tags": "horn car vehicle",
+    "query": "train crossing",
+    "tags": "train bell crossing",
     "category": "Sound effects > Vehicles",
     "volume": 0.4,
     "interval": [20000, 60000]
+  }
+]
+
+Scene: "A snowed-in Norwegian cabin, crackling fire, wind howling, creaking wood"
+(Three named sounds become three layers using the user's words; the place flavours one of them; one small addition.)
+OUTPUT:
+[
+  {
+    "type": "bed",
+    "query": "wind howling",
+    "tags": "wind storm winter",
+    "category": "Sound effects > Natural elements and explosions",
+    "volume": 0.5
+  },
+  {
+    "type": "bed",
+    "query": "fire crackling",
+    "tags": "fire fireplace crackle",
+    "category": "Sound effects > Natural elements and explosions",
+    "volume": 0.6
+  },
+  {
+    "type": "mid",
+    "query": "norway cabin",
+    "tags": "indoor room ambience",
+    "category": "Soundscapes > Indoors",
+    "volume": 0.25
+  },
+  {
+    "type": "event",
+    "query": "wood creak",
+    "tags": "wood creak wooden",
+    "category": "Sound effects > Objects / House appliances",
+    "volume": 0.35,
+    "interval": [15000, 45000]
+  },
+  {
+    "type": "event",
+    "query": "snow thump",
+    "tags": "snow winter thud",
+    "category": "Sound effects > Natural elements and explosions",
+    "volume": 0.25,
+    "interval": [40000, 90000]
   }
 ]
 `;
